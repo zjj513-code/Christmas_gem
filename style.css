@@ -570,9 +570,17 @@ body {
 
 /* Pixel-by-Pixel "MERRY CHRISTMAS" Assembly Banner */
 .pixel-banner-card {
+  background: #faf5ec;
   border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.pixel-banner-card.joined {
+  border-bottom: 0;
+}
+.pixel-banner-card.joined::after {
+  content: "";
+  display: block;
   border-bottom: 2px dashed var(--border-soft);
-  box-shadow: 4px 2px 0 var(--ink);
 }
 .merry-canvas-btn {
   width: 100%; display: block; position: relative; padding: 0;
@@ -1079,6 +1087,8 @@ body {
 
 #manual-url { width: 100%; padding: 8px; font-size: 16px; }
 button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--terracotta-dark); outline-offset: 2px; }
+#gift-result:focus, #card-message:focus { outline: none; }
+.letter-card { position: relative; }
 [hidden] { display: none !important; }
 .wish-banner { min-height: 52px; overflow-wrap: anywhere; }
 @media (max-height: 700px), (max-width: 360px) {

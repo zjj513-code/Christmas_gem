@@ -178,7 +178,8 @@
   class PixelSynth {
     constructor() {
       this.ctx = null;
-      this.enabled = false;
+      this.enabled = true;
+      this.userMuted = false;
       this.timer = null;
       this.step = 0;
       this.isPlaying = false;
@@ -264,8 +265,9 @@
     }
 
     startBgm() {
-      if (this.isPlaying) return;
+      if (this.isPlaying || !this.enabled) return;
       if (!this.ensureContext()) return;
+      if (this.output) this.output.gain.value = 1;
       this.isPlaying = true;
       this.scheduleNext();
     }
@@ -286,12 +288,13 @@
       }
     }
 
-    setSound(enabled) {
+    setSound(enabled, fromUser = true) {
+      if (fromUser) this.userMuted = !enabled;
       this.enabled = enabled && !!this.ensureContext();
       if (this.output) this.output.gain.value = this.enabled ? 1 : 0;
       if (this.enabled) this.startBgm();
       else this.stopBgm();
-      return this.enabled;
+      return this.isPlaying;
     }
   }
 
@@ -422,13 +425,13 @@
     const count = state.foundEggs.size;
 
     if (count === TOTAL_EGGS && isNew) {
-      eggToastTitle.textContent = ' 找到彩蛋啦！全 5 个隐藏彩蛋已集齐！';
+      eggToastTitle.textContent = '找到彩蛋啦！全 5 个隐藏彩蛋已集齐！';
       eggToastSub.textContent = `解锁最后一个「${eggName}」(${count}/${TOTAL_EGGS})`;
     } else if (isNew) {
-      eggToastTitle.textContent = ` 找到彩蛋啦！（${count}/${TOTAL_EGGS}）`;
+      eggToastTitle.textContent = `找到彩蛋啦！（${count}/${TOTAL_EGGS}）`;
       eggToastSub.textContent = `解锁隐藏彩蛋：${eggName}`;
     } else {
-      eggToastTitle.textContent = ' 找到彩蛋啦！';
+      eggToastTitle.textContent = '找到彩蛋啦！';
       eggToastSub.textContent = `${eggName} · 已解锁 ${count}/${TOTAL_EGGS}`;
     }
 
@@ -504,7 +507,7 @@
 
   musicToggleBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    updateMusicBtn(synth.setSound(!synth.enabled));
+    updateMusicBtn(synth.setSound(!synth.isPlaying, true));
   });
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -583,6 +586,7 @@
   /* ========================================================================
      4b. Pixel-by-Pixel "MERRY CHRISTMAS" Assembly Engine
      ======================================================================== */
+  const pixelBannerCard = document.getElementById('pixel-banner-card');
   const merryCanvasBtn = document.getElementById('merry-canvas-btn');
   const merryCanvas = document.getElementById('merry-canvas');
   const merryCtx = merryCanvas.getContext('2d');
@@ -708,11 +712,10 @@
       // Assign scattered initial pixel positions inside the paper grid
       return list.map((p) => ({
         ...p,
-        delay: p.delay * 0.44,
         sx: Math.floor(2 + Math.random() * (this.gridW - 4)),
         sy: Math.floor(2 + Math.random() * (this.gridH - 4)),
         arc: (Math.random() - 0.5) * 6,
-        duration: 235 + Math.random() * 65,
+        duration: 430 + Math.random() * 110,
         landed: false,
         flashUntil: 0
       }));
@@ -876,10 +879,19 @@
         synth.playVictory();
         const firstReveal = cardRevealBody.hidden;
         cardRevealBody.hidden = false;
+        pixelBannerCard.classList.add('joined');
         if (firstReveal && document.activeElement === merryCanvasBtn) {
           document.getElementById('card-message').focus({ preventScroll: true });
         }
         cardRevealBody.classList.add('revealed');
+        if (firstReveal && synth.enabled && !synth.userMuted && !synth.isPlaying) {
+          setTimeout(() => {
+            if (synth.enabled && !synth.userMuted && !synth.isPlaying && !document.hidden) {
+              synth.startBgm();
+              updateMusicBtn(true);
+            }
+          }, 320);
+        }
       }
     });
   }
@@ -893,6 +905,7 @@
     chaseStage.classList.add('leaving');
     setTimeout(() => {
       chaseStage.hidden = true;
+      pixelBannerCard.classList.remove('joined');
       cardStage.classList.add('visible');
       cardStage.setAttribute('aria-hidden', 'false');
       window.scrollTo(0, 0);
@@ -909,6 +922,7 @@
     state.consecutiveMisses = 0;
     chasePuppyBtn.classList.remove('mercy-mode');
     merryBanner.stop();
+    pixelBannerCard.classList.remove('joined');
     cardRevealBody.hidden = true;
     cardRevealBody.classList.remove('revealed');
     chasePuppyBtn.classList.remove('hopping');
@@ -1233,12 +1247,12 @@
     const rect = giftOnceNote.getBoundingClientRect();
     if (state.giftCheatTaps === 5) {
       giftOnceNote.classList.add('busted');
-      giftOnceNote.textContent = ' 哟，想卡 Bug 重抽呢？被小狗抓包了吧！惩罚：祝你圣诞快乐 × 100';
+      giftOnceNote.textContent = '哟，想卡 Bug 重抽呢？被小狗抓包了吧！惩罚：祝你圣诞快乐 × 100';
       spawnPixelBurst(rect.left + rect.width / 2, rect.top + 8, 24);
       synth.playEasterEgg();
       showEggToast('busted', '卡 Bug 重抽抓包');
     } else if (state.giftCheatTaps > 5) {
-      giftOnceNote.textContent = ' 还点呢？真没第二次机会了略略略，圣诞快乐';
+      giftOnceNote.textContent = '还点呢？真没第二次机会了略略略，圣诞快乐';
       spawnPixelBurst(rect.left + rect.width / 2, rect.top + 8, 10);
       synth.playDodge(2);
     } else {
@@ -1346,8 +1360,9 @@
   initSnow();
   window.addEventListener('resize', resizeCanvas);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      updateMusicBtn(synth.setSound(false));
+    if (document.hidden && synth.isPlaying) {
+      synth.stopBgm();
+      updateMusicBtn(false);
     }
   });
   if (!reducedMotion.matches) animateCanvas();
