@@ -145,6 +145,66 @@ body {
   display: none;
 }
 
+/* Easter Egg Achievement Toast (pops & floats upward at top of screen) */
+.egg-toast {
+  position: fixed;
+  top: calc(58px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 60;
+  width: min(calc(100vw - 32px), 380px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  background: #fff7dc;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 10px) scale(0.96);
+  transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1.28, 0.36, 1);
+}
+
+.egg-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.egg-toast.leaving {
+  opacity: 0;
+  transform: translate(-50%, -18px) scale(0.98);
+}
+
+.egg-toast-badge {
+  flex-shrink: 0;
+  background: var(--terracotta);
+  color: #fff;
+  border: 1.5px solid var(--ink);
+  padding: 3px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.egg-toast-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.egg-toast-body strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.egg-toast-body small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--terracotta-dark);
+}
+
 /* Shared Stage Container */
 .stage {
   position: relative;

@@ -146,6 +146,7 @@
     starLit: false,
     giftDrawn: false,
     giftCheatTaps: 0,
+    foundEggs: new Set(),
     lastGiftIndex: -1
   };
 
@@ -403,6 +404,47 @@
   /* ========================================================================
      4. ACT 1: Mischievous 5-Tap White Big-Eared Puppy Chase
      ======================================================================== */
+  const eggToast = document.getElementById('egg-toast');
+  const eggToastTitle = document.getElementById('egg-toast-title');
+  const eggToastSub = document.getElementById('egg-toast-sub');
+  const TOTAL_EGGS = 5;
+  let eggToastHideTimer = null;
+  let eggToastCleanupTimer = null;
+
+  function showEggToast(eggId, eggName) {
+    const isNew = !state.foundEggs.has(eggId);
+    state.foundEggs.add(eggId);
+    const count = state.foundEggs.size;
+
+    if (count === TOTAL_EGGS && isNew) {
+      eggToastTitle.textContent = '🏆 找到彩蛋啦！全 5 个隐藏彩蛋已集齐！';
+      eggToastSub.textContent = `解锁最后一个「${eggName}」(${count}/${TOTAL_EGGS})`;
+    } else if (isNew) {
+      eggToastTitle.textContent = `🎉 找到彩蛋啦！（${count}/${TOTAL_EGGS}）`;
+      eggToastSub.textContent = `解锁隐藏彩蛋：${eggName}`;
+    } else {
+      eggToastTitle.textContent = '🎉 找到彩蛋啦！';
+      eggToastSub.textContent = `${eggName} · 已解锁 ${count}/${TOTAL_EGGS}`;
+    }
+
+    clearTimeout(eggToastHideTimer);
+    clearTimeout(eggToastCleanupTimer);
+
+    eggToast.classList.remove('show', 'leaving');
+    eggToast.setAttribute('aria-hidden', 'false');
+    void eggToast.offsetWidth;
+    eggToast.classList.add('show');
+
+    eggToastHideTimer = setTimeout(() => {
+      eggToast.classList.remove('show');
+      eggToast.classList.add('leaving');
+      eggToastCleanupTimer = setTimeout(() => {
+        eggToast.classList.remove('leaving');
+        eggToast.setAttribute('aria-hidden', 'true');
+      }, 360);
+    }, 2500);
+  }
+
   const brandChip = document.getElementById('brand-chip');
   const brandText = document.getElementById('brand-text');
   const musicToggleBtn = document.getElementById('music-toggle');
@@ -416,6 +458,7 @@
       const rect = brandChip.getBoundingClientRect();
       spawnPixelBurst(rect.left + rect.width / 2, rect.bottom + 8, 26);
       synth.playEasterEgg();
+      showEggToast('snowstorm', '像素暴风雪模式');
     } else {
       synth.playTone(523.25, 'triangle', 0.04, 0.12);
     }
@@ -900,6 +943,7 @@
       puppySpeechTag.textContent = '站着不动让你点总行了吧';
       bumpNarrator('已为你自动开启「尊老爱幼防手残保护模式」… 🫣');
       synth.playMercy();
+      showEggToast('mercy', '防手残保护模式');
       return;
     }
 
@@ -1002,6 +1046,7 @@
     const quip = STAR_EGG_QUIPS[state.starEggIndex % STAR_EGG_QUIPS.length];
     state.starEggIndex += 1;
     setWishBanner(quip, true);
+    showEggToast('star', '树顶像素烟花');
   }
 
   function lightEntireTree(event, fromStar = false) {
@@ -1053,6 +1098,7 @@
       setWishBanner('够了！再摸按秒收费，微信转账 50 块谢谢 😎', true);
       spawnPixelBurst(rect.left + rect.width / 2, rect.top + 18, 24);
       synth.playEasterEgg();
+      showEggToast('shades', '大佬小狗墨镜');
       return;
     }
 
@@ -1148,6 +1194,7 @@
       giftOnceNote.textContent = '🐕 哟，想卡 Bug 重抽呢？被小狗抓包了吧！惩罚：祝你圣诞快乐 × 100 🎄';
       spawnPixelBurst(rect.left + rect.width / 2, rect.top + 8, 24);
       synth.playEasterEgg();
+      showEggToast('busted', '卡 Bug 重抽抓包');
     } else if (state.giftCheatTaps > 5) {
       giftOnceNote.textContent = '🐕 还点呢？真没第二次机会了略略略，圣诞快乐 🐾';
       spawnPixelBurst(rect.left + rect.width / 2, rect.top + 8, 10);
