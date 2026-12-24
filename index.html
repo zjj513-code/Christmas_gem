@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5efe6" />
+  <meta name="description" content="一只大耳朵小白狗带着圣诞祝福跑来啦！先抓住它 5 次，再拆开你的像素圣诞贺卡。" />
+  <meta property="og:title" content="Merry Christmas · 抓住这只大耳朵小狗领祝福" />
+  <meta property="og:description" content="像素风圣诞互动贺卡：你能点到到处乱跑的大耳朵小白狗吗？" />
+  <meta property="og:type" content="website" />
+  <title>Merry Christmas · 大耳朵小狗的圣诞来信</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23f5efe6'/%3E%3Crect x='2' y='5' width='3' height='7' fill='%2326221e'/%3E%3Crect x='11' y='5' width='3' height='7' fill='%2326221e'/%3E%3Crect x='4' y='3' width='8' height='9' fill='%2326221e'/%3E%3Crect x='3' y='6' width='2' height='5' fill='%23ffffff'/%3E%3Crect x='11' y='6' width='2' height='5' fill='%23ffffff'/%3E%3Crect x='5' y='4' width='6' height='7' fill='%23ffffff'/%3E%3Crect x='6' y='7' width='1' height='1' fill='%2326221e'/%3E%3Crect x='9' y='7' width='1' height='1' fill='%2326221e'/%3E%3Crect x='7' y='8' width='2' height='1' fill='%23d97757'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Pixel Snowfall & Square Confetti Canvas -->
+  <canvas id="pixel-canvas" aria-hidden="true"></canvas>
+
+  <!-- Top Pixel Bar -->
+  <header class="top-bar">
+    <div class="brand-chip">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>DEC 25 · PIXEL XMAS</span>
+    </div>
+    <button id="music-toggle" class="pixel-icon-btn" type="button" aria-label="切换8-bit背景音乐" title="音乐开关">
+      <svg class="icon-sound-on" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" fill="currentColor">
+        <rect x="6" y="2" width="7" height="2"/>
+        <rect x="6" y="4" width="2" height="7"/>
+        <rect x="11" y="4" width="2" height="6"/>
+        <rect x="3" y="10" width="5" height="3"/>
+        <rect x="8" y="9" width="5" height="3"/>
+      </svg>
+      <svg class="icon-sound-off" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" fill="currentColor">
+        <rect x="6" y="2" width="7" height="2" opacity="0.45"/>
+        <rect x="6" y="4" width="2" height="7" opacity="0.45"/>
+        <rect x="11" y="4" width="2" height="6" opacity="0.45"/>
+        <rect x="3" y="10" width="5" height="3" opacity="0.45"/>
+        <rect x="8" y="9" width="5" height="3" opacity="0.45"/>
+        <rect x="2" y="2" width="2" height="2" fill="#c96442"/>
+        <rect x="4" y="4" width="2" height="2" fill="#c96442"/>
+        <rect x="6" y="6" width="2" height="2" fill="#c96442"/>
+        <rect x="8" y="8" width="2" height="2" fill="#c96442"/>
+        <rect x="10" y="10" width="2" height="2" fill="#c96442"/>
+        <rect x="12" y="12" width="2" height="2" fill="#c96442"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- ======================================================================
+       ACT 1: Mischievous Pixel White Puppy Chase (Catch 5 Times to Enter)
+       ====================================================================== -->
+  <section id="chase-stage" class="stage stage-chase" aria-label="抓住大耳朵小狗领取圣诞祝福">
+    <div class="chase-header">
+      <div class="recipient-pill">
+        <span class="pill-tag">TO</span>
+        <span id="chase-recipient">亲爱的朋友</span>
+      </div>
+      <h1 class="chase-title">圣诞派件中…</h1>
+    </div>
+
+    <!-- Claude-style Warm Editorial Pixel Narrator Box -->
+    <div class="narrator-box" id="narrator-box" aria-live="polite">
+      <div class="narrator-meta">
+        <span class="narrator-speaker">✦ 旁白</span>
+        <div class="paw-progress" id="paw-progress" aria-label="抓捕进度 0/5">
+          <span class="paw-slot" data-slot="0"></span>
+          <span class="paw-slot" data-slot="1"></span>
+          <span class="paw-slot" data-slot="2"></span>
+          <span class="paw-slot" data-slot="3"></span>
+          <span class="paw-slot" data-slot="4"></span>
+          <span class="paw-count" id="paw-count">0/5</span>
+        </div>
+      </div>
+      <p class="narrator-text" id="narrator-text">
+        圣诞快递已送达！点一下这只大耳朵小白狗，签收你的专属圣诞祝福 🎁
+      </p>
+    </div>
+
+    <!-- Playfield Arena where the Puppy hops around mischievously -->
+    <div class="chase-arena" id="chase-arena">
+      <!-- Subtle Pixel Ground & Decor -->
+      <div class="arena-grid-bg" aria-hidden="true"></div>
+      <div class="arena-decor decor-tree-left" aria-hidden="true">
+        <svg viewBox="0 0 12 14" width="28" height="32" shape-rendering="crispEdges">
+          <rect x="5" y="1" width="2" height="2" fill="#e6b450"/>
+          <rect x="4" y="3" width="4" height="2" fill="#3a6b54"/>
+          <rect x="3" y="5" width="6" height="2" fill="#3a6b54"/>
+          <rect x="2" y="7" width="8" height="2" fill="#2d5744"/>
+          <rect x="1" y="9" width="10" height="2" fill="#2d5744"/>
+          <rect x="5" y="11" width="2" height="2" fill="#7c5338"/>
+        </svg>
+      </div>
+      <div class="arena-decor decor-tree-right" aria-hidden="true">
+        <svg viewBox="0 0 12 14" width="24" height="28" shape-rendering="crispEdges">
+          <rect x="5" y="1" width="2" height="2" fill="#e6b450"/>
+          <rect x="4" y="3" width="4" height="2" fill="#3a6b54"/>
+          <rect x="3" y="5" width="6" height="2" fill="#3a6b54"/>
+          <rect x="2" y="7" width="8" height="2" fill="#2d5744"/>
+          <rect x="1" y="9" width="10" height="2" fill="#2d5744"/>
+          <rect x="5" y="11" width="2" height="2" fill="#7c5338"/>
+        </svg>
+      </div>
+
+      <!-- Poof / Footprint Ghost Layer -->
+      <div id="arena-fx-layer" class="arena-fx-layer" aria-hidden="true"></div>
+
+      <!-- Clickable Dodging White Big-Eared Pixel Puppy -->
+      <button id="chase-puppy-btn" class="chase-puppy-btn" type="button" aria-label="点击大耳朵小白狗">
+        <span class="puppy-speech-tag" id="puppy-speech-tag">点我呀</span>
+        <span class="puppy-sprite-wrap" id="chase-puppy-sprite">
+          <!-- Crisp 24x24 Pixel Art White Big-Eared Puppy (SVG) -->
+          <svg class="pixel-puppy-svg" viewBox="0 0 24 24" width="96" height="96" shape-rendering="crispEdges" role="img" aria-hidden="true">
+            <!-- Ground shadow -->
+            <rect x="6" y="21" width="12" height="2" fill="#d9cebe"/>
+
+            <!-- Tiny Pixel Santa Hat -->
+            <rect x="10" y="1" width="5" height="1" fill="#26221e"/>
+            <rect x="9" y="2" width="1" height="1" fill="#26221e"/>
+            <rect x="10" y="2" width="5" height="1" fill="#d96846"/>
+            <rect x="15" y="2" width="2" height="1" fill="#26221e"/>
+            <rect x="8" y="3" width="1" height="2" fill="#26221e"/>
+            <rect x="9" y="3" width="6" height="2" fill="#d96846"/>
+            <rect x="15" y="3" width="1" height="1" fill="#26221e"/>
+            <rect x="16" y="3" width="2" height="2" fill="#ffffff"/>
+            <rect x="18" y="3" width="1" height="2" fill="#26221e"/>
+            <rect x="16" y="5" width="2" height="1" fill="#26221e"/>
+            <!-- Hat white brim -->
+            <rect x="7" y="5" width="10" height="1" fill="#26221e"/>
+            <rect x="8" y="5" width="8" height="1" fill="#ffffff"/>
+
+            <!-- Head Top Outline -->
+            <rect x="7" y="6" width="10" height="1" fill="#26221e"/>
+
+            <!-- Left Big Floppy Ear -->
+            <g class="ear-left">
+              <rect x="3" y="7" width="4" height="1" fill="#26221e"/>
+              <rect x="2" y="8" width="1" height="6" fill="#26221e"/>
+              <rect x="3" y="8" width="4" height="6" fill="#ffffff"/>
+              <rect x="4" y="10" width="2" height="3" fill="#f5c2b8"/>
+              <rect x="3" y="14" width="1" height="1" fill="#26221e"/>
+              <rect x="4" y="14" width="3" height="1" fill="#eae1d5"/>
+              <rect x="4" y="15" width="3" height="1" fill="#26221e"/>
+            </g>
+
+            <!-- Right Big Floppy Ear -->
+            <g class="ear-right">
+              <rect x="17" y="7" width="4" height="1" fill="#26221e"/>
+              <rect x="21" y="8" width="1" height="6" fill="#26221e"/>
+              <rect x="17" y="8" width="4" height="6" fill="#ffffff"/>
+              <rect x="18" y="10" width="2" height="3" fill="#f5c2b8"/>
+              <rect x="20" y="14" width="1" height="1" fill="#26221e"/>
+              <rect x="17" y="14" width="3" height="1" fill="#eae1d5"/>
+              <rect x="17" y="15" width="3" height="1" fill="#26221e"/>
+            </g>
+
+            <!-- Head White Fill -->
+            <rect x="7" y="7" width="10" height="7" fill="#ffffff"/>
+            <rect x="7" y="13" width="10" height="1" fill="#f2ebe1"/>
+            <rect x="6" y="8" width="1" height="6" fill="#26221e"/>
+            <rect x="17" y="8" width="1" height="6" fill="#26221e"/>
+
+            <!-- Face Expressions -->
+            <!-- Normal / Happy Eyes -->
+            <g class="face-normal">
+              <rect x="9" y="9" width="1" height="2" fill="#26221e"/>
+              <rect x="14" y="9" width="1" height="2" fill="#26221e"/>
+              <rect x="8" y="11" width="1" height="1" fill="#f3a69b"/>
+              <rect x="15" y="11" width="1" height="1" fill="#f3a69b"/>
+              <rect x="11" y="11" width="2" height="1" fill="#26221e"/>
+              <rect x="10" y="12" width="1" height="1" fill="#26221e"/>
+              <rect x="13" y="12" width="1" height="1" fill="#26221e"/>
+            </g>
+
+            <!-- Cheeky / Smug Tongue-Out Face -->
+            <g class="face-cheeky">
+              <rect x="8" y="9" width="2" height="1" fill="#26221e"/>
+              <rect x="10" y="10" width="1" height="1" fill="#26221e"/>
+              <rect x="14" y="9" width="2" height="1" fill="#26221e"/>
+              <rect x="13" y="10" width="1" height="1" fill="#26221e"/>
+              <rect x="8" y="11" width="1" height="1" fill="#f3a69b"/>
+              <rect x="15" y="11" width="1" height="1" fill="#f3a69b"/>
+              <rect x="11" y="11" width="2" height="1" fill="#26221e"/>
+              <rect x="11" y="12" width="2" height="2" fill="#e57373"/>
+            </g>
+
+            <!-- Nervous / Sweat Drop Face (Step 4) -->
+            <g class="face-nervous">
+              <rect x="9" y="9" width="1" height="2" fill="#26221e"/>
+              <rect x="14" y="9" width="1" height="2" fill="#26221e"/>
+              <rect x="16" y="7" width="1" height="2" fill="#6fb3d2"/>
+              <rect x="8" y="11" width="1" height="1" fill="#f3a69b"/>
+              <rect x="15" y="11" width="1" height="1" fill="#f3a69b"/>
+              <rect x="11" y="11" width="2" height="1" fill="#26221e"/>
+              <rect x="11" y="12" width="2" height="1" fill="#26221e"/>
+            </g>
+
+            <!-- Caught / Happy Heart Face (Step 5) -->
+            <g class="face-caught">
+              <rect x="8" y="10" width="1" height="1" fill="#26221e"/>
+              <rect x="9" y="9" width="1" height="1" fill="#26221e"/>
+              <rect x="10" y="10" width="1" height="1" fill="#26221e"/>
+              <rect x="13" y="10" width="1" height="1" fill="#26221e"/>
+              <rect x="14" y="9" width="1" height="1" fill="#26221e"/>
+              <rect x="15" y="10" width="1" height="1" fill="#26221e"/>
+              <rect x="8" y="11" width="1" height="1" fill="#f3a69b"/>
+              <rect x="15" y="11" width="1" height="1" fill="#f3a69b"/>
+              <rect x="11" y="11" width="2" height="1" fill="#26221e"/>
+              <rect x="10" y="12" width="4" height="1" fill="#e57373"/>
+            </g>
+
+            <!-- Terracotta Scarf -->
+            <rect x="7" y="14" width="10" height="2" fill="#26221e"/>
+            <rect x="8" y="14" width="8" height="2" fill="#d96846"/>
+            <rect x="13" y="16" width="2" height="3" fill="#d96846"/>
+            <rect x="12" y="16" width="1" height="3" fill="#26221e"/>
+            <rect x="15" y="16" width="1" height="3" fill="#26221e"/>
+
+            <!-- Body & Little Paws -->
+            <rect x="7" y="16" width="1" height="5" fill="#26221e"/>
+            <rect x="8" y="16" width="8" height="5" fill="#ffffff"/>
+            <rect x="16" y="16" width="1" height="5" fill="#26221e"/>
+            <!-- Re-draw scarf tail over body -->
+            <rect x="13" y="16" width="2" height="3" fill="#d96846"/>
+            <rect x="13" y="19" width="2" height="1" fill="#e6b450"/>
+            <!-- Paws -->
+            <rect x="8" y="21" width="3" height="1" fill="#26221e"/>
+            <rect x="13" y="21" width="3" height="1" fill="#26221e"/>
+            <rect x="11" y="20" width="2" height="1" fill="#26221e"/>
+
+            <!-- Wagging Tail -->
+            <g class="puppy-tail">
+              <rect x="17" y="17" width="2" height="1" fill="#26221e"/>
+              <rect x="17" y="18" width="2" height="2" fill="#ffffff"/>
+              <rect x="19" y="17" width="1" height="3" fill="#26221e"/>
+              <rect x="17" y="20" width="2" height="1" fill="#26221e"/>
+            </g>
+          </svg>
+        </span>
+      </button>
+    </div>
+
+    <p class="chase-foot-hint" id="chase-foot-hint">提示：直接戳这只大耳朵小狗（别被它骗了）</p>
+  </section>
+
+  <!-- ======================================================================
+       ACT 2: Pixel Editorial Christmas Greeting Card
+       ====================================================================== -->
+  <main id="card-stage" class="stage stage-card" aria-hidden="true">
+    <!-- Pixel Christmas Tree + Interactive White Puppy Hero -->
+    <section class="pixel-scene-card" aria-label="像素圣诞树与大耳朵小狗">
+      <div class="wish-banner" id="wish-banner" aria-live="polite">
+        ✦ 戳戳圣诞树上的彩球，或者摸摸大耳朵小狗
+      </div>
+
+      <div class="scene-stage" id="scene-stage">
+        <!-- Crisp Pixel Art Christmas Tree SVG -->
+        <svg id="pixel-tree-svg" class="pixel-tree-svg" viewBox="0 0 36 42" shape-rendering="crispEdges" role="img" aria-label="可点亮的像素圣诞树">
+          <!-- Soft Snow Ground -->
+          <rect x="5" y="38" width="26" height="3" fill="#e8dfd2"/>
+          <rect x="9" y="37" width="18" height="1" fill="#ffffff"/>
+
+          <!-- Trunk -->
+          <rect x="15" y="33" width="6" height="6" fill="#26221e"/>
+          <rect x="16" y="33" width="4" height="5" fill="#7c5338"/>
+          <rect x="18" y="33" width="2" height="5" fill="#634029"/>
+
+          <!-- Pine Layers (Crisp Stepped Pixels) -->
+          <!-- Bottom tier -->
+          <rect x="6" y="30" width="24" height="3" fill="#26221e"/>
+          <rect x="7" y="28" width="22" height="4" fill="#2b5946"/>
+          <rect x="9" y="25" width="18" height="3" fill="#2b5946"/>
+          <rect x="11" y="23" width="14" height="2" fill="#326952"/>
+
+          <!-- Mid tier -->
+          <rect x="8" y="21" width="20" height="3" fill="#2b5946"/>
+          <rect x="10" y="18" width="16" height="3" fill="#367058"/>
+          <rect x="12" y="16" width="12" height="2" fill="#367058"/>
+
+          <!-- Top tier -->
+          <rect x="11" y="14" width="14" height="2" fill="#367058"/>
+          <rect x="13" y="11" width="10" height="3" fill="#3f7f64"/>
+          <rect x="15" y="9" width="6" height="2" fill="#3f7f64"/>
+          <rect x="17" y="7" width="2" height="2" fill="#3f7f64"/>
+
+          <!-- Pixel Snow Dusting -->
+          <rect x="7" y="31" width="3" height="1" fill="#ffffff" opacity="0.8"/>
+          <rect x="26" y="31" width="3" height="1" fill="#ffffff" opacity="0.8"/>
+          <rect x="9" y="22" width="3" height="1" fill="#ffffff" opacity="0.75"/>
+          <rect x="24" y="22" width="3" height="1" fill="#ffffff" opacity="0.75"/>
+          <rect x="12" y="15" width="2" height="1" fill="#ffffff" opacity="0.75"/>
+          <rect x="22" y="15" width="2" height="1" fill="#ffffff" opacity="0.75"/>
+
+          <!-- Pixel Fairy Light Bulbs -->
+          <g id="pixel-bulbs">
+            <rect class="p-bulb" x="15" y="12" width="1" height="1"/>
+            <rect class="p-bulb" x="20" y="13" width="1" height="1"/>
+            <rect class="p-bulb" x="13" y="18" width="1" height="1"/>
+            <rect class="p-bulb" x="18" y="20" width="1" height="1"/>
+            <rect class="p-bulb" x="23" y="19" width="1" height="1"/>
+            <rect class="p-bulb" x="10" y="27" width="1" height="1"/>
+            <rect class="p-bulb" x="16" y="29" width="1" height="1"/>
+            <rect class="p-bulb" x="21" y="26" width="1" height="1"/>
+            <rect class="p-bulb" x="26" y="28" width="1" height="1"/>
+          </g>
+
+          <!-- Top Interactive Pixel Star -->
+          <g id="tree-star" class="tree-star" role="button" tabindex="0" aria-label="点亮树顶像素星星">
+            <rect class="star-aura" x="14" y="0" width="8" height="8" fill="#f5d37a" opacity="0.28"/>
+            <rect x="17" y="1" width="2" height="6" fill="#e6b450"/>
+            <rect x="15" y="3" width="6" height="2" fill="#e6b450"/>
+            <rect x="16" y="2" width="4" height="4" fill="#fff0b3"/>
+          </g>
+
+          <!-- 6 Clickable Pixel Ornaments -->
+          <g class="ornament" data-id="0" data-wish="平安喜乐，万事顺意" data-note="523.25" role="button" tabindex="0" aria-label="挂饰：平安喜乐">
+            <rect class="orn-glow" x="13" y="12" width="4" height="4" fill="#fff0b3"/>
+            <rect class="orn-core" x="14" y="13" width="2" height="2" fill="#d96846"/>
+          </g>
+          <g class="ornament" data-id="1" data-wish="冬日温暖，被爱包围" data-note="587.33" role="button" tabindex="0" aria-label="挂饰：冬日温暖">
+            <rect class="orn-glow" x="19" y="14" width="4" height="4" fill="#fff0b3"/>
+            <rect class="orn-core" x="20" y="15" width="2" height="2" fill="#e6b450"/>
+          </g>
+          <g class="ornament" data-id="2" data-wish="烦恼清零，每天开心" data-note="659.25" role="button" tabindex="0" aria-label="挂饰：烦恼清零">
+            <rect class="orn-glow" x="11" y="19" width="4" height="4" fill="#fff0b3"/>
+            <rect class="orn-core" x="12" y="20" width="2" height="2" fill="#e6b450"/>
+          </g>
+          <g class="ornament" data-id="3" data-wish="好运连连，心想事成" data-note="698.46" role="button" tabindex="0" aria-label="挂饰：好运连连">
+            <rect class="orn-glow" x="21" y="20" width="4" height="4" fill="#fff0b3"/>
+            <rect class="orn-core" x="22" y="21" width="2" height="2" fill="#d96846"/>
+          </g>
+          <g class="ornament" data-id="4" data-wish="财源滚滚，钱包鼓鼓" data-note="783.99" role="button" tabindex="0" aria-label="挂饰：财源滚滚">
+            <rect class="orn-glow" x="11" y="27" width="4" height="4" fill="#fff0b3"/>
+            <rect class="orn-core" x="12" y="28" width="2" height="2" fill="#d96846"/>
+          </g>
+          <g class="ornament" data-id="5" data-wish="岁岁常欢愉，年年皆胜意" data-note="880.00" role="button" tabindex="0" aria-label="挂饰：岁岁常欢愉">
+            <rect class="orn-glow" x="22" y="27" width="4" height="4" fill="#fff0b3"/>
+            <rect class="orn-core" x="23" y="28" width="2" height="2" fill="#e6b450"/>
+          </g>
+        </svg>
+
+        <!-- Interactive Companion Puppy Beside the Tree -->
+        <button id="pet-puppy-btn" class="pet-puppy-btn" type="button" aria-label="摸摸大耳朵小白狗">
+          <span class="pet-heart" id="pet-heart" aria-hidden="true">♥</span>
+          <svg class="pixel-puppy-svg companion-puppy" viewBox="0 0 24 24" width="76" height="76" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="6" y="21" width="12" height="2" fill="#dfd5c7"/>
+            <rect x="10" y="1" width="5" height="1" fill="#26221e"/>
+            <rect x="9" y="2" width="1" height="1" fill="#26221e"/>
+            <rect x="10" y="2" width="5" height="1" fill="#d96846"/>
+            <rect x="15" y="2" width="2" height="1" fill="#26221e"/>
+            <rect x="8" y="3" width="1" height="2" fill="#26221e"/>
+            <rect x="9" y="3" width="6" height="2" fill="#d96846"/>
+            <rect x="15" y="3" width="1" height="1" fill="#26221e"/>
+            <rect x="16" y="3" width="2" height="2" fill="#ffffff"/>
+            <rect x="18" y="3" width="1" height="2" fill="#26221e"/>
+            <rect x="16" y="5" width="2" height="1" fill="#26221e"/>
+            <rect x="7" y="5" width="10" height="1" fill="#26221e"/>
+            <rect x="8" y="5" width="8" height="1" fill="#ffffff"/>
+            <rect x="7" y="6" width="10" height="1" fill="#26221e"/>
+            <rect x="3" y="7" width="4" height="1" fill="#26221e"/>
+            <rect x="2" y="8" width="1" height="6" fill="#26221e"/>
+            <rect x="3" y="8" width="4" height="6" fill="#ffffff"/>
+            <rect x="4" y="10" width="2" height="3" fill="#f5c2b8"/>
+            <rect x="3" y="14" width="1" height="1" fill="#26221e"/>
+            <rect x="4" y="14" width="3" height="1" fill="#eae1d5"/>
+            <rect x="4" y="15" width="3" height="1" fill="#26221e"/>
+            <rect x="17" y="7" width="4" height="1" fill="#26221e"/>
+            <rect x="21" y="8" width="1" height="6" fill="#26221e"/>
+            <rect x="17" y="8" width="4" height="6" fill="#ffffff"/>
+            <rect x="18" y="10" width="2" height="3" fill="#f5c2b8"/>
+            <rect x="20" y="14" width="1" height="1" fill="#26221e"/>
+            <rect x="17" y="14" width="3" height="1" fill="#eae1d5"/>
+            <rect x="17" y="15" width="3" height="1" fill="#26221e"/>
+            <rect x="7" y="7" width="10" height="7" fill="#ffffff"/>
+            <rect x="7" y="13" width="10" height="1" fill="#f2ebe1"/>
+            <rect x="6" y="8" width="1" height="6" fill="#26221e"/>
+            <rect x="17" y="8" width="1" height="6" fill="#26221e"/>
+            <!-- Happy eyes -->
+            <rect x="8" y="10" width="1" height="1" fill="#26221e"/>
+            <rect x="9" y="9" width="1" height="1" fill="#26221e"/>
+            <rect x="10" y="10" width="1" height="1" fill="#26221e"/>
+            <rect x="13" y="10" width="1" height="1" fill="#26221e"/>
+            <rect x="14" y="9" width="1" height="1" fill="#26221e"/>
+            <rect x="15" y="10" width="1" height="1" fill="#26221e"/>
+            <rect x="8" y="11" width="1" height="1" fill="#f3a69b"/>
+            <rect x="15" y="11" width="1" height="1" fill="#f3a69b"/>
+            <rect x="11" y="11" width="2" height="1" fill="#26221e"/>
+            <rect x="10" y="12" width="4" height="1" fill="#e57373"/>
+            <rect x="7" y="14" width="10" height="2" fill="#26221e"/>
+            <rect x="8" y="14" width="8" height="2" fill="#d96846"/>
+            <rect x="7" y="16" width="1" height="5" fill="#26221e"/>
+            <rect x="8" y="16" width="8" height="5" fill="#ffffff"/>
+            <rect x="16" y="16" width="1" height="5" fill="#26221e"/>
+            <rect x="13" y="16" width="2" height="3" fill="#d96846"/>
+            <rect x="13" y="19" width="2" height="1" fill="#e6b450"/>
+            <rect x="8" y="21" width="3" height="1" fill="#26221e"/>
+            <rect x="13" y="21" width="3" height="1" fill="#26221e"/>
+            <rect x="11" y="20" width="2" height="1" fill="#26221e"/>
+            <g class="puppy-tail">
+              <rect x="17" y="17" width="2" height="1" fill="#26221e"/>
+              <rect x="17" y="18" width="2" height="2" fill="#ffffff"/>
+              <rect x="19" y="17" width="1" height="3" fill="#26221e"/>
+              <rect x="17" y="20" width="2" height="1" fill="#26221e"/>
+            </g>
+          </svg>
+          <span class="pet-label">摸摸小狗</span>
+        </button>
+      </div>
+
+      <div class="tree-bar">
+        <span class="tree-status" id="tree-status">愿望进度 0/6</span>
+        <button id="light-all-btn" class="pixel-small-btn" type="button">点亮整棵树 ★</button>
+      </div>
+    </section>
+
+    <!-- Warm Claude-style Pixel Letter Card -->
+    <article class="letter-card" aria-label="圣诞祝福正文">
+      <div class="letter-header-row">
+        <span class="letter-badge">MERRY CHRISTMAS</span>
+        <span class="letter-date">2026.12.25</span>
+      </div>
+      <p class="letter-salutation">Dear <span id="card-recipient">亲爱的朋友</span>,</p>
+      <p class="letter-body" id="card-message">
+        圣诞快乐！辛苦你一路追着大耳朵小狗跑到这里。愿冬夜的雪花和暖灯替我抱抱你，愿新的一年平安顺遂、所愿皆成，所有小确幸都会主动撞进你怀里。
+      </p>
+      <p class="letter-sender">From <strong id="card-sender">想念你的朋友</strong></p>
+
+      <!-- Pixel Mystery Gift Box -->
+      <div class="pixel-divider" aria-hidden="true"></div>
+      <section class="gift-section" aria-label="像素圣诞礼盒">
+        <div id="gift-box-stage">
+          <button id="gift-box-btn" class="gift-box-btn" type="button">
+            <svg class="pixel-gift-svg" viewBox="0 0 16 16" width="42" height="42" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="4" y="2" width="3" height="2" fill="#e6b450"/>
+              <rect x="9" y="2" width="3" height="2" fill="#e6b450"/>
+              <rect x="7" y="3" width="2" height="2" fill="#c9932b"/>
+              <rect x="2" y="4" width="12" height="3" fill="#26221e"/>
+              <rect x="3" y="5" width="10" height="2" fill="#d96846"/>
+              <rect x="7" y="5" width="2" height="2" fill="#e6b450"/>
+              <rect x="3" y="7" width="10" height="7" fill="#26221e"/>
+              <rect x="4" y="8" width="8" height="5" fill="#c75434"/>
+              <rect x="7" y="8" width="2" height="5" fill="#e6b450"/>
+            </svg>
+            <span class="gift-cta-text">
+              <strong>拆开大耳朵小狗叼来的礼盒</strong>
+              <small>点击抽取你的 2026 圣诞限定好运券</small>
+            </span>
+          </button>
+        </div>
+
+        <div class="gift-result" id="gift-result" hidden>
+          <div class="gift-ticket">
+            <span class="ticket-tag" id="gift-tag">暖冬限定券</span>
+            <h2 class="ticket-title" id="gift-title">热饮 / 热红酒兑换券</h2>
+            <p class="ticket-desc" id="gift-desc">凭此截图有效：下次见面时，由我请你喝一杯热乎乎的拿铁或热红酒。</p>
+          </div>
+          <button id="gift-redraw-btn" class="text-link-btn" type="button">再抽一个礼盒 ↻</button>
+        </div>
+      </section>
+    </article>
+
+    <!-- Bottom Pixel Actions -->
+    <footer class="card-actions">
+      <button id="open-customizer-btn" class="pixel-primary-btn" type="button">写一张发给别人</button>
+      <button id="replay-chase-btn" class="pixel-secondary-btn" type="button">再逗一次小狗 🐾</button>
+    </footer>
+  </main>
+
+  <!-- Mobile Bottom Sheet: Customize & Share Link -->
+  <div id="customizer-backdrop" class="sheet-backdrop" hidden>
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-header">
+        <h2 id="sheet-title">定制专属圣诞卡片</h2>
+        <button id="close-customizer-btn" class="sheet-close" type="button" aria-label="关闭">✕</button>
+      </div>
+      <form id="customizer-form" class="sheet-form">
+        <label class="field">
+          <span>送给谁（收件人昵称）</span>
+          <input id="input-to" type="text" maxlength="24" placeholder="例如：小明 / 亲爱的家人" />
+        </label>
+        <label class="field">
+          <span>祝福正文</span>
+          <textarea id="input-msg" rows="3" maxlength="160" placeholder="写下你想对 TA 说的圣诞祝福..."></textarea>
+        </label>
+        <label class="field">
+          <span>你的落款</span>
+          <input id="input-from" type="text" maxlength="24" placeholder="例如：你的老朋友" />
+        </label>
+        <button type="submit" class="pixel-primary-btn sheet-submit">保存并复制专属链接</button>
+        <p class="share-feedback" id="share-feedback" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

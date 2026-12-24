@@ -1,0 +1,712 @@
+(() => {
+  'use strict';
+
+  /* ========================================================================
+     1. Personalization & Content
+     ======================================================================== */
+  const DEFAULTS = {
+    to: '亲爱的朋友',
+    from: '想念你的朋友',
+    msg: '圣诞快乐！辛苦你一路追着大耳朵小狗跑到这里。愿冬夜的雪花和暖灯替我抱抱你，愿新的一年平安顺遂、所愿皆成，所有小确幸都会主动撞进你怀里。'
+  };
+
+  // Mischievous 5-tap puppy chase script (0 = initial, 1..4 = dodges, 5 = caught!)
+  const CHASE_STEPS = [
+    {
+      narrator: '圣诞快递已送达！点一下这只大耳朵小白狗，签收你的专属圣诞祝福 🎁',
+      tag: '点我呀',
+      mood: 'normal',
+      poof: ''
+    },
+    {
+      narrator: '咻——它居然闪开了！大耳朵一甩溜到角落了，快再戳它一下 🐾',
+      tag: '略略略',
+      mood: 'cheeky',
+      poof: '咻!'
+    },
+    {
+      narrator: '哎呀又跑了！耳朵这么大风阻这么高，居然还能漂移？再抓一次 💨',
+      tag: '抓不到~',
+      mood: 'cheeky',
+      poof: '溜了!'
+    },
+    {
+      narrator: '别气馁！小狗悄悄说：再抓到它两次，它就乖乖把圣诞礼物交出来 🦴',
+      tag: '还差一点',
+      mood: 'cheeky',
+      poof: '哒哒哒!'
+    },
+    {
+      narrator: '快追上了！它大耳朵都紧张得抖起来了，最后一下绝对跑不掉 👀',
+      tag: '完蛋…!',
+      mood: 'nervous',
+      poof: '哎呀!'
+    },
+    {
+      narrator: '抓到啦！！大耳朵小狗举爪投降，这就为你打开圣诞贺卡 🎉',
+      tag: '我投降 ♥',
+      mood: 'caught',
+      poof: '抓住了!'
+    }
+  ];
+
+  // Distinct arena spots (% coordinates keeping puppy safely inside walls)
+  const ARENA_SPOTS = [
+    { x: 50, y: 52 }, // 0: center start
+    { x: 75, y: 26 }, // 1: top-right
+    { x: 25, y: 74 }, // 2: bottom-left
+    { x: 26, y: 27 }, // 3: top-left
+    { x: 74, y: 73 }, // 4: bottom-right
+    { x: 50, y: 50 }  // 5: center caught!
+  ];
+
+  const MISS_QUIPS = [
+    '点歪啦！大耳朵小狗正在那边偷笑呢 👆',
+    '扑空咯～直接戳白白的那只小狗本体！',
+    '没戳中！小狗摇着尾巴等你呢 🐾'
+  ];
+
+  const PET_QUIPS = [
+    '汪！祝你圣诞快乐，平安顺遂 🐾',
+    '大耳朵晃了晃：今天也要开心呀 ♥',
+    '小狗蹭了蹭你的手：圣诞老人正在派送好运！',
+    '汪汪！明年一起暴富暴美，烦恼全消 ✨'
+  ];
+
+  const GIFTS = [
+    {
+      tag: '暖冬限定券',
+      title: '热饮 / 热红酒兑换券',
+      desc: '凭此截图有效：下次见面时，由我请你喝一杯热乎乎的拿铁、热可可或热红酒。'
+    },
+    {
+      tag: '2026 好运签',
+      title: '烦恼一键清零卡',
+      desc: '把今年所有的疲惫与小插曲都留在雪地里，接下来只负责轻松、开心与被偏爱。'
+    },
+    {
+      tag: '冬夜星愿',
+      title: '如愿以偿加速券',
+      desc: '你心里悄悄许下的那件小事，正在冬夜的像素星光里慢慢发光，很快会有好消息。'
+    },
+    {
+      tag: '友谊 / 温暖卡',
+      title: '随时兜底陪伴券',
+      desc: '无论开心想分享，还是深夜想吐槽，随时发消息给我，我一直都在。'
+    },
+    {
+      tag: '小狗彩蛋',
+      title: '大耳朵招财护身符',
+      desc: '祝你新的一年睡眠满分、灵感在线、钱包鼓鼓，买喜欢的东西都不用犹豫。'
+    }
+  ];
+
+  const state = {
+    to: DEFAULTS.to,
+    from: DEFAULTS.from,
+    msg: DEFAULTS.msg,
+    chaseHits: 0,
+    chaseLocked: false,
+    missIndex: 0,
+    petIndex: 0,
+    litOrnaments: new Set(),
+    starLit: false,
+    lastGiftIndex: -1
+  };
+
+  function readQueryParams() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const to = (params.get('to') || '').trim().slice(0, 24);
+      const from = (params.get('from') || '').trim().slice(0, 24);
+      const msg = (params.get('msg') || '').trim().slice(0, 160);
+      if (to) state.to = to;
+      if (from) state.from = from;
+      if (msg) state.msg = msg;
+    } catch {}
+  }
+
+  function applyPersonalization() {
+    document.getElementById('chase-recipient').textContent = state.to;
+    document.getElementById('card-recipient').textContent = state.to;
+    document.getElementById('card-message').textContent = state.msg;
+    document.getElementById('card-sender').textContent = state.from;
+    document.title = `Merry Christmas · 给 ${state.to} 的像素圣诞贺卡`;
+  }
+
+  /* ========================================================================
+     2. Soft 8-bit Chiptune Synth (Web Audio API — zero external audio files)
+     ======================================================================== */
+  class PixelSynth {
+    constructor() {
+      this.ctx = null;
+      this.timer = null;
+      this.step = 0;
+      this.isPlaying = false;
+      this.melody = [
+        [392.0, 1], [523.25, 1], [523.25, 0.5], [587.33, 0.5], [523.25, 0.5], [493.88, 0.5],
+        [440.0, 1], [440.0, 1], [440.0, 1],
+        [587.33, 1], [587.33, 0.5], [659.25, 0.5], [587.33, 0.5], [523.25, 0.5],
+        [493.88, 1], [392.0, 1], [392.0, 1],
+        [659.25, 1], [659.25, 0.5], [698.46, 0.5], [659.25, 0.5], [587.33, 0.5],
+        [523.25, 1], [440.0, 1], [392.0, 0.5], [392.0, 0.5],
+        [440.0, 1], [587.33, 1], [493.88, 1], [523.25, 2.2]
+      ];
+    }
+
+    ensureContext() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    }
+
+    playTone(freq, type = 'triangle', volume = 0.06, duration = 0.25) {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    playDodge(hitCount) {
+      const base = 360 + hitCount * 55;
+      this.playTone(base, 'square', 0.032, 0.08);
+      setTimeout(() => this.playTone(base * 1.45, 'square', 0.03, 0.11), 55);
+    }
+
+    playMiss() {
+      this.playTone(230, 'triangle', 0.045, 0.12);
+    }
+
+    playVictory() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((f, idx) => {
+        setTimeout(() => this.playTone(f, 'square', 0.035, 0.18), idx * 80);
+      });
+    }
+
+    startBgm() {
+      if (this.isPlaying) return;
+      if (!this.ensureContext()) return;
+      this.isPlaying = true;
+      this.scheduleNext();
+    }
+
+    scheduleNext() {
+      if (!this.isPlaying) return;
+      const [freq, beats] = this.melody[this.step % this.melody.length];
+      this.playTone(freq, 'triangle', 0.055, 0.36);
+      this.step += 1;
+      this.timer = setTimeout(() => this.scheduleNext(), beats * 380);
+    }
+
+    stopBgm() {
+      this.isPlaying = false;
+      if (this.timer) {
+        clearTimeout(this.timer);
+        this.timer = null;
+      }
+    }
+
+    toggleBgm() {
+      if (this.isPlaying) {
+        this.stopBgm();
+        return false;
+      }
+      this.startBgm();
+      return true;
+    }
+  }
+
+  const synth = new PixelSynth();
+
+  /* ========================================================================
+     3. Square Pixel Snowfall & Pixel Confetti Canvas
+     ======================================================================== */
+  const canvas = document.getElementById('pixel-canvas');
+  const ctx = canvas.getContext('2d');
+  let width = 0;
+  let height = 0;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const snowPixels = [];
+  const bursts = [];
+  const SNOW_COUNT = 46;
+
+  function resizeCanvas() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function createSnowPixel(randomY = true) {
+    const sizes = [3, 4, 5];
+    const size = sizes[Math.floor(Math.random() * sizes.length)];
+    return {
+      x: Math.random() * width,
+      y: randomY ? Math.random() * height : -8,
+      size,
+      vy: 0.4 + size * 0.14,
+      vx: (Math.random() - 0.5) * 0.28,
+      color: Math.random() > 0.25 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(217, 104, 70, 0.22)'
+    };
+  }
+
+  function initSnow() {
+    snowPixels.length = 0;
+    for (let i = 0; i < SNOW_COUNT; i++) {
+      snowPixels.push(createSnowPixel(true));
+    }
+  }
+
+  function spawnPixelBurst(x, y, count = 14) {
+    const palette = ['#d96846', '#e6b450', '#2e5e4e', '#ffffff', '#26221e'];
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const speed = 1.4 + Math.random() * 2.8;
+      bursts.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 1.2,
+        size: Math.random() > 0.45 ? 5 : 4,
+        alpha: 1,
+        decay: 0.024 + Math.random() * 0.018,
+        color: palette[i % palette.length]
+      });
+    }
+  }
+
+  function animateCanvas() {
+    ctx.clearRect(0, 0, width, height);
+
+    for (let i = 0; i < snowPixels.length; i++) {
+      const p = snowPixels[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.y > height + 8) {
+        p.y = -6;
+        p.x = Math.random() * width;
+      }
+      if (p.x > width + 8) p.x = -6;
+      if (p.x < -8) p.x = width + 6;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+    }
+
+    for (let i = bursts.length - 1; i >= 0; i--) {
+      const b = bursts[i];
+      b.x += b.vx;
+      b.y += b.vy;
+      b.vy += 0.09;
+      b.alpha -= b.decay;
+      if (b.alpha <= 0) {
+        bursts.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = b.alpha;
+      ctx.fillStyle = b.color;
+      ctx.fillRect(Math.round(b.x), Math.round(b.y), b.size, b.size);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(animateCanvas);
+  }
+
+  /* ========================================================================
+     4. ACT 1: Mischievous 5-Tap White Big-Eared Puppy Chase
+     ======================================================================== */
+  const musicToggleBtn = document.getElementById('music-toggle');
+  const chaseStage = document.getElementById('chase-stage');
+  const chaseArena = document.getElementById('chase-arena');
+  const arenaFxLayer = document.getElementById('arena-fx-layer');
+  const chasePuppyBtn = document.getElementById('chase-puppy-btn');
+  const puppySpeechTag = document.getElementById('puppy-speech-tag');
+  const narratorBox = document.getElementById('narrator-box');
+  const narratorText = document.getElementById('narrator-text');
+  const pawSlots = Array.from(document.querySelectorAll('.paw-slot'));
+  const pawCount = document.getElementById('paw-count');
+  const pawProgress = document.getElementById('paw-progress');
+
+  const cardStage = document.getElementById('card-stage');
+
+  function updateMusicBtn(playing) {
+    musicToggleBtn.classList.toggle('playing', playing);
+    musicToggleBtn.setAttribute('aria-pressed', String(playing));
+  }
+
+  musicToggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    updateMusicBtn(synth.toggleBgm());
+  });
+
+  function bumpNarrator(text) {
+    narratorText.textContent = text;
+    narratorBox.classList.remove('bump');
+    void narratorBox.offsetWidth;
+    narratorBox.classList.add('bump');
+  }
+
+  function spawnArenaPoof(xPct, yPct, text) {
+    if (!text) return;
+    const el = document.createElement('span');
+    el.className = 'poof-tag';
+    el.style.left = `${xPct}%`;
+    el.style.top = `${yPct}%`;
+    el.textContent = text;
+    arenaFxLayer.appendChild(el);
+    setTimeout(() => el.remove(), 800);
+  }
+
+  function renderChaseStep(stepIdx, animateHop = false) {
+    const info = CHASE_STEPS[stepIdx];
+    const spot = ARENA_SPOTS[stepIdx];
+
+    // Add tiny playful jitter on dodge spots (1..4) while staying well inside bounds
+    let targetX = spot.x;
+    let targetY = spot.y;
+    if (stepIdx >= 1 && stepIdx <= 4) {
+      targetX += Math.round((Math.random() - 0.5) * 10);
+      targetY += Math.round((Math.random() - 0.5) * 8);
+    }
+
+    chasePuppyBtn.style.left = `${targetX}%`;
+    chasePuppyBtn.style.top = `${targetY}%`;
+    chasePuppyBtn.dataset.mood = info.mood;
+    puppySpeechTag.textContent = info.tag;
+
+    if (animateHop) {
+      chasePuppyBtn.classList.remove('hopping');
+      void chasePuppyBtn.offsetWidth;
+      chasePuppyBtn.classList.add('hopping');
+    }
+
+    bumpNarrator(info.narrator);
+    pawSlots.forEach((slot, idx) => slot.classList.toggle('filled', idx < stepIdx));
+    pawCount.textContent = `${stepIdx}/5`;
+    pawProgress.setAttribute('aria-label', `抓捕进度 ${stepIdx}/5`);
+  }
+
+  function enterCardStage() {
+    chaseStage.classList.add('leaving');
+    setTimeout(() => {
+      chaseStage.hidden = true;
+      cardStage.classList.add('visible');
+      cardStage.setAttribute('aria-hidden', 'false');
+      requestAnimationFrame(() => {
+        cardStage.classList.add('entered');
+      });
+    }, 440);
+  }
+
+  function resetChaseStage() {
+    state.chaseHits = 0;
+    state.chaseLocked = false;
+    cardStage.classList.remove('entered', 'visible');
+    cardStage.setAttribute('aria-hidden', 'true');
+    chaseStage.hidden = false;
+    chaseStage.classList.remove('leaving');
+    renderChaseStep(0, false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  chasePuppyBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (state.chaseLocked) return;
+
+    const prevLeft = parseFloat(chasePuppyBtn.style.left) || 50;
+    const prevTop = parseFloat(chasePuppyBtn.style.top) || 52;
+
+    state.chaseHits += 1;
+    const stepInfo = CHASE_STEPS[state.chaseHits];
+
+    const rect = chasePuppyBtn.getBoundingClientRect();
+    const cx = e.clientX || rect.left + rect.width / 2;
+    const cy = e.clientY || rect.top + rect.height / 2;
+
+    spawnArenaPoof(prevLeft, prevTop, stepInfo.poof);
+    spawnPixelBurst(cx, cy, state.chaseHits === 5 ? 28 : 12);
+
+    renderChaseStep(state.chaseHits, true);
+
+    if (state.chaseHits < 5) {
+      synth.playDodge(state.chaseHits);
+    } else {
+      state.chaseLocked = true;
+      synth.playVictory();
+      setTimeout(() => {
+        synth.startBgm();
+        updateMusicBtn(true);
+      }, 360);
+      setTimeout(enterCardStage, 1050);
+    }
+  });
+
+  // Mischievous quip if user taps empty space inside the arena
+  chaseArena.addEventListener('click', (e) => {
+    if (state.chaseLocked || e.target.closest('#chase-puppy-btn')) return;
+    synth.playMiss();
+    bumpNarrator(MISS_QUIPS[state.missIndex % MISS_QUIPS.length]);
+    state.missIndex += 1;
+  });
+
+  /* ========================================================================
+     5. ACT 2: Pixel Tree, Companion Puppy, Gift Box & Customizer
+     ======================================================================== */
+  const sceneStage = document.getElementById('scene-stage');
+  const wishBanner = document.getElementById('wish-banner');
+  const treeStar = document.getElementById('tree-star');
+  const ornaments = Array.from(document.querySelectorAll('.ornament'));
+  const pixelBulbs = Array.from(document.querySelectorAll('.p-bulb'));
+  const treeStatus = document.getElementById('tree-status');
+  const lightAllBtn = document.getElementById('light-all-btn');
+  const petPuppyBtn = document.getElementById('pet-puppy-btn');
+
+  function setWishBanner(text, highlight = true) {
+    wishBanner.textContent = `✦ ${text}`;
+    wishBanner.classList.toggle('flash', highlight);
+  }
+
+  function updateTreeProgress() {
+    const litCount = state.litOrnaments.size;
+    const total = ornaments.length;
+    const bulbsOn = state.starLit
+      ? pixelBulbs.length
+      : Math.ceil((litCount / total) * pixelBulbs.length);
+
+    pixelBulbs.forEach((b, idx) => b.classList.toggle('on', idx < bulbsOn));
+
+    if (litCount === total || state.starLit) {
+      sceneStage.classList.add('lit-full');
+      treeStar.classList.add('lit');
+      treeStatus.textContent = '圣诞树已全部点亮 ★';
+      lightAllBtn.textContent = '已点亮 ✦';
+      lightAllBtn.classList.add('done');
+    } else {
+      treeStatus.textContent = `愿望进度 ${litCount}/${total}`;
+    }
+  }
+
+  function activateOrnament(orn, event) {
+    const id = orn.dataset.id;
+    const wish = orn.dataset.wish;
+    const note = parseFloat(orn.dataset.note || '523.25');
+    const wasAll = state.litOrnaments.size === ornaments.length;
+
+    state.litOrnaments.add(id);
+    orn.classList.add('lit');
+    synth.playTone(note, 'triangle', 0.08, 0.35);
+    setWishBanner(wish, true);
+    updateTreeProgress();
+
+    const rect = orn.getBoundingClientRect();
+    spawnPixelBurst(
+      event && event.clientX ? event.clientX : rect.left + rect.width / 2,
+      event && event.clientY ? event.clientY : rect.top + rect.height / 2,
+      12
+    );
+
+    if (!wasAll && state.litOrnaments.size === ornaments.length) {
+      setTimeout(() => {
+        synth.playVictory();
+        setWishBanner('整棵像素圣诞树都为你亮起来啦！', true);
+      }, 240);
+    }
+  }
+
+  ornaments.forEach((orn) => {
+    orn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      activateOrnament(orn, e);
+    });
+    orn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        activateOrnament(orn);
+      }
+    });
+  });
+
+  function lightEntireTree(event) {
+    state.starLit = true;
+    ornaments.forEach((orn, idx) => {
+      state.litOrnaments.add(orn.dataset.id);
+      setTimeout(() => orn.classList.add('lit'), idx * 55);
+    });
+    const rect = treeStar.getBoundingClientRect();
+    spawnPixelBurst(
+      event && event.clientX ? event.clientX : rect.left + rect.width / 2,
+      event && event.clientY ? event.clientY : rect.top + rect.height / 2,
+      24
+    );
+    synth.playVictory();
+    setWishBanner('圣诞星点亮成功，祝你圣诞快乐！', true);
+    updateTreeProgress();
+  }
+
+  treeStar.addEventListener('click', (e) => { e.stopPropagation(); lightEntireTree(e); });
+  treeStar.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      lightEntireTree();
+    }
+  });
+  lightAllBtn.addEventListener('click', (e) => { e.stopPropagation(); lightEntireTree(e); });
+
+  // Pet the companion white big-eared puppy
+  petPuppyBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const quip = PET_QUIPS[state.petIndex % PET_QUIPS.length];
+    state.petIndex += 1;
+    setWishBanner(quip, true);
+
+    petPuppyBtn.classList.remove('loved');
+    void petPuppyBtn.offsetWidth;
+    petPuppyBtn.classList.add('loved');
+
+    synth.playTone(659.25, 'square', 0.03, 0.09);
+    setTimeout(() => synth.playTone(880, 'square', 0.03, 0.14), 75);
+
+    const rect = petPuppyBtn.getBoundingClientRect();
+    spawnPixelBurst(rect.left + rect.width / 2, rect.top + 20, 10);
+  });
+
+  // Pixel Mystery Gift Box
+  const giftBoxStage = document.getElementById('gift-box-stage');
+  const giftBoxBtn = document.getElementById('gift-box-btn');
+  const giftResult = document.getElementById('gift-result');
+  const giftTag = document.getElementById('gift-tag');
+  const giftTitle = document.getElementById('gift-title');
+  const giftDesc = document.getElementById('gift-desc');
+  const giftRedrawBtn = document.getElementById('gift-redraw-btn');
+
+  function drawGift(event) {
+    let idx = Math.floor(Math.random() * GIFTS.length);
+    if (idx === state.lastGiftIndex) idx = (idx + 1) % GIFTS.length;
+    state.lastGiftIndex = idx;
+    const gift = GIFTS[idx];
+
+    giftTag.textContent = gift.tag;
+    giftTitle.textContent = gift.title;
+    giftDesc.textContent = gift.desc;
+
+    giftBoxStage.hidden = true;
+    giftResult.hidden = false;
+
+    const rect = giftResult.getBoundingClientRect();
+    spawnPixelBurst(
+      event && event.clientX ? event.clientX : rect.left + rect.width / 2,
+      event && event.clientY ? event.clientY : rect.top + 30,
+      20
+    );
+    synth.playVictory();
+  }
+
+  giftBoxBtn.addEventListener('click', drawGift);
+  giftRedrawBtn.addEventListener('click', drawGift);
+
+  // Replay puppy chase button
+  document.getElementById('replay-chase-btn').addEventListener('click', resetChaseStage);
+
+  // Customizer Bottom Sheet
+  const openCustomizerBtn = document.getElementById('open-customizer-btn');
+  const customizerBackdrop = document.getElementById('customizer-backdrop');
+  const closeCustomizerBtn = document.getElementById('close-customizer-btn');
+  const customizerForm = document.getElementById('customizer-form');
+  const inputTo = document.getElementById('input-to');
+  const inputMsg = document.getElementById('input-msg');
+  const inputFrom = document.getElementById('input-from');
+  const shareFeedback = document.getElementById('share-feedback');
+
+  function openCustomizer() {
+    inputTo.value = state.to;
+    inputMsg.value = state.msg;
+    inputFrom.value = state.from;
+    shareFeedback.textContent = '';
+    customizerBackdrop.hidden = false;
+  }
+
+  function closeCustomizer() {
+    customizerBackdrop.hidden = true;
+  }
+
+  openCustomizerBtn.addEventListener('click', openCustomizer);
+  closeCustomizerBtn.addEventListener('click', closeCustomizer);
+  customizerBackdrop.addEventListener('click', (e) => {
+    if (e.target === customizerBackdrop) closeCustomizer();
+  });
+
+  customizerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const to = inputTo.value.trim() || DEFAULTS.to;
+    const msg = inputMsg.value.trim() || DEFAULTS.msg;
+    const from = inputFrom.value.trim() || DEFAULTS.from;
+
+    state.to = to;
+    state.msg = msg;
+    state.from = from;
+    applyPersonalization();
+
+    let shareUrl = '';
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('to', to);
+      url.searchParams.set('from', from);
+      url.searchParams.set('msg', msg);
+      shareUrl = url.toString();
+      if (window.location.protocol.startsWith('http')) {
+        window.history.replaceState({}, '', shareUrl);
+      }
+    } catch {
+      shareUrl = `?${new URLSearchParams({ to, from, msg }).toString()}`;
+    }
+
+    try {
+      if (shareUrl.startsWith('http') && navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        shareFeedback.textContent = '已更新祝福并复制专属链接 ✨';
+      } else {
+        shareFeedback.textContent = '已更新预览内容，上线后可一键复制专属链接 ✨';
+      }
+    } catch {
+      shareFeedback.textContent = '已更新祝福内容 ✨';
+    }
+
+    setTimeout(() => {
+      closeCustomizer();
+      setWishBanner(`已更新给「${state.to}」的圣诞贺卡`, true);
+    }, 950);
+  });
+
+  /* ========================================================================
+     6. Bootstrap
+     ======================================================================== */
+  readQueryParams();
+  applyPersonalization();
+  renderChaseStep(0, false);
+  resizeCanvas();
+  initSnow();
+  window.addEventListener('resize', resizeCanvas);
+  animateCanvas();
+})();
