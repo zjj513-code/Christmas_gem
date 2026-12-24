@@ -7,44 +7,44 @@
   const DEFAULTS = {
     to: '亲爱的朋友',
     from: '想念你的朋友',
-    msg: '圣诞快乐！辛苦你一路追着大耳朵小狗跑到这里。愿冬夜的雪花和暖灯替我抱抱你，愿新的一年平安顺遂、所愿皆成，所有小确幸都会主动撞进你怀里。'
+    msg: '恭喜你，成功浪费了人生宝贵的 15 秒钟来追一只像素狗。\n看在你这么执着的份上，勉为其难祝你圣诞快乐吧！\n新的一年少内耗、多开心、钱包鼓鼓——对了，有空记得多找我玩。'
   };
 
   // Mischievous 5-tap puppy chase script (0 = initial, 1..4 = dodges, 5 = caught!)
   const CHASE_STEPS = [
     {
-      narrator: '圣诞快递已送达！点一下这只大耳朵小白狗，签收你的专属圣诞祝福 🎁',
-      tag: '点我呀',
+      narrator: '圣诞礼物在我这，有本事点我一下呀 🎁',
+      tag: '来点我',
       mood: 'normal',
       poof: ''
     },
     {
-      narrator: '咻——它居然闪开了！大耳朵一甩溜到角落了，快再戳它一下 🐾',
+      narrator: '就这手速？大耳朵一甩就躲过去了 🐾',
       tag: '略略略',
       mood: 'cheeky',
       poof: '咻!'
     },
     {
-      narrator: '哎呀又跑了！耳朵这么大风阻这么高，居然还能漂移？再抓一次 💨',
-      tag: '抓不到~',
+      narrator: '不是吧，这都抓不到，你平时抢红包也这样？ 💨',
+      tag: '慢死了~',
       mood: 'cheeky',
       poof: '溜了!'
     },
     {
-      narrator: '别气馁！小狗悄悄说：再抓到它两次，它就乖乖把圣诞礼物交出来 🦴',
-      tag: '还差一点',
+      narrator: '行吧看你怪可怜的，这次我真不跑了，来吧 🦴',
+      tag: '我不跑',
       mood: 'cheeky',
       poof: '哒哒哒!'
     },
     {
-      narrator: '快追上了！它大耳朵都紧张得抖起来了，最后一下绝对跑不掉 👀',
-      tag: '完蛋…!',
+      narrator: '哈哈骗你的！小狗说话本来就不算数，最后一下！ 👀',
+      tag: '急了急了',
       mood: 'nervous',
-      poof: '哎呀!'
+      poof: '骗你的!'
     },
     {
-      narrator: '抓到啦！！大耳朵小狗举爪投降，这就为你打开圣诞贺卡 🎉',
-      tag: '我投降 ♥',
+      narrator: '好好好别戳了别戳了，耳朵都要被你薅秃了，给你行了吧！ 🎉',
+      tag: '我投降',
       mood: 'caught',
       poof: '抓住了!'
     }
@@ -61,23 +61,23 @@
   ];
 
   const MISS_QUIPS = [
-    '点歪啦！大耳朵小狗正在那边偷笑呢 👆',
-    '扑空咯～直接戳白白的那只小狗本体！',
-    '没戳中！小狗摇着尾巴等你呢 🐾'
+    '戳空气呢？狗在那边，眼神不太好使啊 👆',
+    '屏幕都要被你戳穿了，小狗毫发无伤 🐾',
+    '空军咯～瞄准那只白团子行不行 👀'
   ];
 
   const PET_QUIPS = [
-    '汪！祝你圣诞快乐，平安顺遂 🐾',
-    '大耳朵晃了晃：今天也要开心呀 ♥',
-    '小狗蹭了蹭你的手：圣诞老人正在派送好运！',
-    '汪汪！明年一起暴富暴美，烦恼全消 ✨'
+    '别乱摸，圣诞帽要歪了，摸一下收你两块钱 🐾',
+    '行了行了，看在过节的份上给你蹭两下 ♥',
+    '摸够没？祝你明年暴富，富了别忘了我（重点） ✨',
+    '汪！圣诞快乐啦，不准欺负小狗！'
   ];
 
   const GIFTS = [
     {
       tag: '暖冬限定券',
       title: '请你喝奶茶兑换券',
-      desc: '凭此截图有效：下次见面时，由我请你喝一杯你最爱的奶茶，甜度和加料都由你定！'
+      desc: '下次见面凭截图领取一杯奶茶。'
     },
     {
       tag: '2026 好运签',
@@ -590,7 +590,7 @@
 
       bannerProgressEl.classList.remove('done');
       bannerProgressEl.textContent = '拼装中 0%';
-      bannerCaptionEl.textContent = '大耳朵小狗正在一块一块拼凑圣诞祝福…';
+      bannerCaptionEl.textContent = '别催别催，大耳朵小狗正在现拼祝福，纯手工难免慢点…';
 
       if (this.reducedMotion) {
         this.pixels.forEach((p) => { p.landed = true; });
@@ -613,7 +613,7 @@
       this.completed = true;
       bannerProgressEl.textContent = '100% ★';
       bannerProgressEl.classList.add('done');
-      bannerCaptionEl.textContent = '✦ 拼装完成！点击画面可重播像素拼凑动画';
+      bannerCaptionEl.textContent = '✦ 拼好了！夸我两句（点画面可以再看一遍）';
 
       pixelBannerCard.classList.remove('celebrate');
       void pixelBannerCard.offsetWidth;
