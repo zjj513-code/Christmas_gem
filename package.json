@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Pixel-art interactive mobile Christmas greeting card",
+  "license": "LicenseRef-MITNC-1.0",
   "scripts": {
     "start": "node server.js"
   }
