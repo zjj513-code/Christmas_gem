@@ -76,8 +76,8 @@
   const GIFTS = [
     {
       tag: '暖冬限定券',
-      title: '热饮 / 热红酒兑换券',
-      desc: '凭此截图有效：下次见面时，由我请你喝一杯热乎乎的拿铁、热可可或热红酒。'
+      title: '请你喝奶茶兑换券',
+      desc: '凭此截图有效：下次见面时，由我请你喝一杯你最爱的奶茶，甜度和加料都由你定！'
     },
     {
       tag: '2026 好运签',
@@ -111,6 +111,7 @@
     petIndex: 0,
     litOrnaments: new Set(),
     starLit: false,
+    giftDrawn: false,
     lastGiftIndex: -1
   };
 
@@ -920,27 +921,50 @@
     spawnPixelBurst(rect.left + rect.width / 2, rect.top + 20, 10);
   });
 
-  // Pixel Mystery Gift Box
+  // Pixel Mystery Gift Box (one-time draw per card)
   const giftBoxStage = document.getElementById('gift-box-stage');
   const giftBoxBtn = document.getElementById('gift-box-btn');
   const giftResult = document.getElementById('gift-result');
   const giftTag = document.getElementById('gift-tag');
   const giftTitle = document.getElementById('gift-title');
   const giftDesc = document.getElementById('gift-desc');
-  const giftRedrawBtn = document.getElementById('gift-redraw-btn');
 
-  function drawGift(event) {
-    let idx = Math.floor(Math.random() * GIFTS.length);
-    if (idx === state.lastGiftIndex) idx = (idx + 1) % GIFTS.length;
-    state.lastGiftIndex = idx;
+  function getGiftStorageKey() {
+    return `christmas_gem_gift_v1:${state.to}:${state.from}`;
+  }
+
+  function renderGiftTicket(idx) {
     const gift = GIFTS[idx];
-
+    if (!gift) return;
+    state.giftDrawn = true;
+    state.lastGiftIndex = idx;
     giftTag.textContent = gift.tag;
     giftTitle.textContent = gift.title;
     giftDesc.textContent = gift.desc;
-
+    giftBoxBtn.disabled = true;
     giftBoxStage.hidden = true;
     giftResult.hidden = false;
+  }
+
+  function restoreSavedGift() {
+    try {
+      const saved = window.localStorage.getItem(getGiftStorageKey());
+      if (saved === null) return;
+      const idx = Number.parseInt(saved, 10);
+      if (Number.isInteger(idx) && idx >= 0 && idx < GIFTS.length) {
+        renderGiftTicket(idx);
+      }
+    } catch {}
+  }
+
+  function drawGift(event) {
+    if (state.giftDrawn) return;
+    const idx = Math.floor(Math.random() * GIFTS.length);
+    renderGiftTicket(idx);
+
+    try {
+      window.localStorage.setItem(getGiftStorageKey(), String(idx));
+    } catch {}
 
     const rect = giftResult.getBoundingClientRect();
     spawnPixelBurst(
@@ -952,7 +976,6 @@
   }
 
   giftBoxBtn.addEventListener('click', drawGift);
-  giftRedrawBtn.addEventListener('click', drawGift);
 
   // Replay puppy chase button
   document.getElementById('replay-chase-btn').addEventListener('click', resetChaseStage);
@@ -1032,6 +1055,7 @@
      ======================================================================== */
   readQueryParams();
   applyPersonalization();
+  restoreSavedGift();
   renderChaseStep(0, false);
   resizeCanvas();
   initSnow();

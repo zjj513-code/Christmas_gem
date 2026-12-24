@@ -886,6 +886,14 @@ body {
   cursor: pointer;
 }
 
+.gift-once-note {
+  margin: 10px 0 0;
+  font-family: var(--font-pixel);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
 /* Footer Action Buttons */
 .card-actions {
   margin-top: 16px;
