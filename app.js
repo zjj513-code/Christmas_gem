@@ -303,11 +303,11 @@
 
     setSound(enabled, fromUser = true) {
       if (fromUser) this.userMuted = !enabled;
-      this.enabled = enabled && !!this.ensureContext();
+      this.enabled = enabled ? !!this.ensureContext() : false;
       if (this.output) this.output.gain.value = this.enabled ? 1 : 0;
       if (this.enabled) this.startBgm();
       else this.stopBgm();
-      return this.isPlaying;
+      return this.enabled;
     }
   }
 
@@ -531,9 +531,49 @@
     musicToggleBtn.setAttribute('aria-pressed', String(playing));
   }
 
+  function tryAutoStartAudio() {
+    if (!synth.enabled || synth.userMuted || document.hidden) return false;
+    const ctx = synth.ensureContext();
+    if (!ctx) return false;
+    if (ctx.state === 'running') {
+      if (!synth.isPlaying) synth.startBgm();
+      updateMusicBtn(true);
+      return true;
+    }
+    ctx.resume().then(() => {
+      if (ctx.state === 'running' && synth.enabled && !synth.userMuted && !document.hidden) {
+        if (!synth.isPlaying) synth.startBgm();
+        updateMusicBtn(true);
+        removeAudioUnlockListeners();
+      }
+    }).catch(() => {});
+    return false;
+  }
+
+  function removeAudioUnlockListeners() {
+    document.removeEventListener('pointerdown', unlockAudioOnGesture, true);
+    document.removeEventListener('touchstart', unlockAudioOnGesture, true);
+    document.removeEventListener('keydown', unlockAudioOnGesture, true);
+  }
+
+  function unlockAudioOnGesture(e) {
+    if (synth.userMuted || !synth.enabled) {
+      removeAudioUnlockListeners();
+      return;
+    }
+    if (e.target && e.target.closest && e.target.closest('#music-toggle')) return;
+    if (tryAutoStartAudio()) removeAudioUnlockListeners();
+  }
+
+  document.addEventListener('pointerdown', unlockAudioOnGesture, true);
+  document.addEventListener('touchstart', unlockAudioOnGesture, true);
+  document.addEventListener('keydown', unlockAudioOnGesture, true);
+
   musicToggleBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    updateMusicBtn(synth.setSound(!synth.isPlaying, true));
+    const nextEnabled = !synth.enabled;
+    updateMusicBtn(synth.setSound(nextEnabled, true));
+    if (synth.userMuted) removeAudioUnlockListeners();
   });
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1437,13 +1477,16 @@
   applyPersonalization();
   restoreSavedGift();
   renderChaseStep(0, false);
+  updateMusicBtn(synth.enabled);
+  if (tryAutoStartAudio()) removeAudioUnlockListeners();
   resizeCanvas();
   initSnow();
   window.addEventListener('resize', resizeCanvas);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && synth.isPlaying) {
-      synth.stopBgm();
-      updateMusicBtn(false);
+    if (document.hidden) {
+      if (synth.isPlaying) synth.stopBgm();
+    } else if (synth.enabled && !synth.userMuted && !synth.isPlaying) {
+      tryAutoStartAudio();
     }
   });
   if (!reducedMotion.matches) animateCanvas();
