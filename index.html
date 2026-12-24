@@ -246,6 +246,19 @@
        ACT 2: Pixel Editorial Christmas Greeting Card
        ====================================================================== -->
   <main id="card-stage" class="stage stage-card" aria-hidden="true">
+    <!-- Pixel-by-Pixel Assembling "MERRY CHRISTMAS" Banner -->
+    <section id="pixel-banner-card" class="pixel-banner-card" aria-label="像素拼装圣诞祝福标题">
+      <div class="banner-meta">
+        <span class="banner-label">✦ PIXEL GREETING</span>
+        <span class="banner-progress" id="banner-progress">拼装中 0%</span>
+      </div>
+      <button id="merry-canvas-btn" class="merry-canvas-btn" type="button" aria-label="重播 MERRY CHRISTMAS 像素拼装动画">
+        <canvas id="merry-canvas" class="merry-canvas" width="345" height="165"></canvas>
+      </button>
+      <p class="banner-caption" id="banner-caption">大耳朵小狗正在一块一块拼凑圣诞祝福…</p>
+    </section>
+
+    <div id="card-reveal-body" class="card-reveal-body">
     <!-- Pixel Christmas Tree + Interactive White Puppy Hero -->
     <section class="pixel-scene-card" aria-label="像素圣诞树与大耳朵小狗">
       <div class="wish-banner" id="wish-banner" aria-live="polite">
@@ -463,6 +476,7 @@
       <button id="open-customizer-btn" class="pixel-primary-btn" type="button">写一张发给别人</button>
       <button id="replay-chase-btn" class="pixel-secondary-btn" type="button">再逗一次小狗 🐾</button>
     </footer>
+    </div>
   </main>
 
   <!-- Mobile Bottom Sheet: Customize & Share Link -->

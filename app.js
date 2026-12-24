@@ -202,6 +202,12 @@
       });
     }
 
+    playPixelTick(progress) {
+      const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+      const idx = Math.min(scale.length - 1, Math.floor(progress * scale.length));
+      this.playTone(scale[idx], 'triangle', 0.032, 0.075);
+    }
+
     startBgm() {
       if (this.isPlaying) return;
       if (!this.ensureContext()) return;
@@ -408,14 +414,338 @@
     pawProgress.setAttribute('aria-label', `抓捕进度 ${stepIdx}/5`);
   }
 
+  /* ========================================================================
+     4b. Pixel-by-Pixel "MERRY CHRISTMAS" Assembly Engine
+     ======================================================================== */
+  const pixelBannerCard = document.getElementById('pixel-banner-card');
+  const merryCanvasBtn = document.getElementById('merry-canvas-btn');
+  const merryCanvas = document.getElementById('merry-canvas');
+  const merryCtx = merryCanvas.getContext('2d');
+  const bannerProgressEl = document.getElementById('banner-progress');
+  const bannerCaptionEl = document.getElementById('banner-caption');
+  const cardRevealBody = document.getElementById('card-reveal-body');
+
+  const PIXEL_FONT = {
+    M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+    E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+    R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+    Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+    C: ['01110', '10001', '10000', '10000', '10000', '10001', '01110'],
+    H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+    I: ['111', '010', '010', '010', '010', '010', '111'],
+    S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+    T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+    A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001']
+  };
+
+  class MerryPixelBanner {
+    constructor(canvasEl, context2d) {
+      this.canvas = canvasEl;
+      this.ctx = context2d;
+      this.gridW = 69;
+      this.gridH = 33;
+      this.cell = 5;
+      this.canvas.width = this.gridW * this.cell;
+      this.canvas.height = this.gridH * this.cell;
+      this.ctx.imageSmoothingEnabled = false;
+
+      this.pixels = [];
+      this.rafId = null;
+      this.startTime = 0;
+      this.lastTickSound = 0;
+      this.completed = false;
+      this.isPlaying = false;
+      this.onComplete = null;
+      this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    buildTargets() {
+      const list = [];
+
+      const addWord = (word, startX, startY, mainColor, hiColor, baseDelay, letterStep) => {
+        let cursorX = startX;
+        for (let cIdx = 0; cIdx < word.length; cIdx++) {
+          const ch = word[cIdx];
+          const glyph = PIXEL_FONT[ch];
+          if (!glyph) continue;
+          const w = glyph[0].length;
+          for (let row = 0; row < glyph.length; row++) {
+            for (let col = 0; col < w; col++) {
+              if (glyph[row][col] !== '1') continue;
+              const isTopEdge = row === 0 || glyph[row - 1][col] !== '1';
+              list.push({
+                tx: cursorX + col,
+                ty: startY + row,
+                color: isTopEdge ? hiColor : mainColor,
+                shadow: true,
+                twinkle: false,
+                twinkleParity: 0,
+                delay: baseDelay + cIdx * letterStep + Math.random() * 210
+              });
+            }
+          }
+          // 2px inter-letter gap keeps 1px pixel drop-shadows cleanly separated
+          cursorX += w + 2;
+        }
+      };
+
+      // Row 1: MERRY (width 33, centered at x=18, y=5)
+      addWord('MERRY', 18, 5, '#d96846', '#f09576', 160, 175);
+      // Row 2: CHRISTMAS (width 59, centered at x=5, y=17)
+      addWord('CHRISTMAS', 5, 17, '#367058', '#589c80', 980, 145);
+
+      // Decorative pixel stars & holly accents flanking MERRY
+      const addStar = (cx, cy, delayBase, parity) => {
+        const pts = [
+          [0, -2, '#e6b450'], [0, -1, '#e6b450'],
+          [-2, 0, '#e6b450'], [-1, 0, '#e6b450'],
+          [0, 0, '#fff2b2'],
+          [1, 0, '#e6b450'], [2, 0, '#e6b450'],
+          [0, 1, '#e6b450'], [0, 2, '#e6b450']
+        ];
+        pts.forEach(([dx, dy, color], i) => {
+          list.push({
+            tx: cx + dx,
+            ty: cy + dy,
+            color,
+            altColor: dx === 0 && dy === 0 ? '#e6b450' : '#f4cf7a',
+            shadow: false,
+            twinkle: true,
+            twinkleParity: parity,
+            delay: delayBase + i * 24 + Math.random() * 70
+          });
+        });
+      };
+
+      addStar(9, 8, 2260, 0);
+      addStar(59, 8, 2320, 1);
+
+      // Tiny holly dots & bottom pixel garland (alternating marquee twinkle)
+      const accents = [
+        [14, 11, '#367058', '#589c80', false], [15, 11, '#d96846', '#f09576', true],
+        [53, 11, '#d96846', '#f09576', true], [54, 11, '#367058', '#589c80', false],
+        [20, 28, '#d96846', '#e6b450', true], [27, 28, '#e6b450', '#d96846', true],
+        [34, 28, '#367058', '#e6b450', true], [41, 28, '#e6b450', '#367058', true],
+        [48, 28, '#d96846', '#e6b450', true]
+      ];
+      accents.forEach(([tx, ty, color, altColor, twinkle], idx) => {
+        list.push({
+          tx,
+          ty,
+          color,
+          altColor,
+          shadow: false,
+          twinkle,
+          twinkleParity: idx % 2,
+          delay: 2360 + idx * 35
+        });
+      });
+
+      // Assign scattered initial pixel positions inside the paper grid
+      return list.map((p) => ({
+        ...p,
+        sx: Math.floor(2 + Math.random() * (this.gridW - 4)),
+        sy: Math.floor(2 + Math.random() * (this.gridH - 4)),
+        arc: (Math.random() - 0.5) * 6,
+        duration: 430 + Math.random() * 110,
+        landed: false,
+        flashUntil: 0
+      }));
+    }
+
+    drawBackdrop() {
+      const { ctx, gridW, gridH, cell } = this;
+      const W = gridW * cell;
+      const H = gridH * cell;
+      ctx.fillStyle = '#faf5ec';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle warm editorial pixel grid
+      ctx.fillStyle = 'rgba(38, 34, 30, 0.045)';
+      for (let x = 0; x <= gridW; x += 2) {
+        ctx.fillRect(x * cell, 0, 1, H);
+      }
+      for (let y = 0; y <= gridH; y += 2) {
+        ctx.fillRect(0, y * cell, W, 1);
+      }
+    }
+
+    stop() {
+      if (this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      this.isPlaying = false;
+    }
+
+    play(options = {}) {
+      this.stop();
+      this.pixels = this.buildTargets();
+      this.completed = false;
+      this.isPlaying = true;
+      this.onComplete = options.onComplete || null;
+      this.startTime = performance.now();
+      this.lastTickSound = 0;
+
+      bannerProgressEl.classList.remove('done');
+      bannerProgressEl.textContent = '拼装中 0%';
+      bannerCaptionEl.textContent = '大耳朵小狗正在一块一块拼凑圣诞祝福…';
+
+      if (this.reducedMotion) {
+        this.pixels.forEach((p) => { p.landed = true; });
+        this.finishAssembly();
+        this.renderFrame(performance.now());
+        return;
+      }
+
+      const step = (now) => {
+        this.renderFrame(now);
+        if (this.isPlaying) {
+          this.rafId = requestAnimationFrame(step);
+        }
+      };
+      this.rafId = requestAnimationFrame(step);
+    }
+
+    finishAssembly() {
+      if (this.completed) return;
+      this.completed = true;
+      bannerProgressEl.textContent = '100% ★';
+      bannerProgressEl.classList.add('done');
+      bannerCaptionEl.textContent = '✦ 拼装完成！点击画面可重播像素拼凑动画';
+
+      pixelBannerCard.classList.remove('celebrate');
+      void pixelBannerCard.offsetWidth;
+      pixelBannerCard.classList.add('celebrate');
+
+      const rect = merryCanvas.getBoundingClientRect();
+      if (rect.width > 0) {
+        spawnPixelBurst(rect.left + rect.width * 0.2, rect.top + rect.height * 0.45, 14);
+        spawnPixelBurst(rect.left + rect.width * 0.8, rect.top + rect.height * 0.45, 14);
+      }
+
+      if (typeof this.onComplete === 'function') {
+        const cb = this.onComplete;
+        this.onComplete = null;
+        cb();
+      }
+    }
+
+    renderFrame(now) {
+      const { ctx, cell, pixels } = this;
+      const elapsed = now - this.startTime;
+      this.drawBackdrop();
+
+      let landedCount = 0;
+      let newlyLanded = false;
+      const twinklePhase = Math.floor(now / 520) % 2 === 1;
+
+      // Pass 1: hard pixel shadows for landed letter pixels
+      ctx.fillStyle = '#26221e';
+      for (let i = 0; i < pixels.length; i++) {
+        const p = pixels[i];
+        if (!p.landed && elapsed >= p.delay + p.duration) {
+          p.landed = true;
+          p.flashUntil = now + 115;
+          newlyLanded = true;
+        }
+        if (p.landed) {
+          landedCount += 1;
+          if (p.shadow) {
+            ctx.fillRect((p.tx + 1) * cell, (p.ty + 1) * cell, cell, cell);
+          }
+        }
+      }
+
+      // Pass 2: draw waiting scattered dust, flying pixel blocks, and landed pixels
+      for (let i = 0; i < pixels.length; i++) {
+        const p = pixels[i];
+        if (p.landed) {
+          let fill = p.color;
+          if (now < p.flashUntil) {
+            fill = '#fff4c4';
+          } else if (this.completed && p.twinkle && p.altColor && ((twinklePhase ? 1 : 0) === p.twinkleParity)) {
+            fill = p.altColor;
+          }
+          ctx.fillStyle = fill;
+          ctx.fillRect(p.tx * cell, p.ty * cell, cell, cell);
+        } else if (elapsed < p.delay) {
+          // Scattered loose pixel tile waiting to fly into position
+          ctx.globalAlpha = 0.34;
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.sx * cell, p.sy * cell, cell, cell);
+          ctx.globalAlpha = 1;
+        } else {
+          // Ease-out cubic movement quantized strictly to integer pixel cells
+          const t = Math.min(1, (elapsed - p.delay) / p.duration);
+          const ease = 1 - Math.pow(1 - t, 3);
+          const cx = Math.round(p.sx + (p.tx - p.sx) * ease);
+          const cy = Math.round(p.sy + (p.ty - p.sy) * ease - Math.sin(t * Math.PI) * Math.abs(p.arc));
+          ctx.fillStyle = t > 0.86 ? '#fff4c4' : p.color;
+          ctx.fillRect(cx * cell, cy * cell, cell, cell);
+        }
+      }
+
+      if (!this.completed) {
+        const pct = Math.min(99, Math.floor((landedCount / pixels.length) * 100));
+        bannerProgressEl.textContent = `拼装中 ${pct}%`;
+
+        if (newlyLanded && now - this.lastTickSound > 72) {
+          this.lastTickSound = now;
+          synth.playPixelTick(landedCount / pixels.length);
+        }
+
+        if (landedCount === pixels.length) {
+          this.finishAssembly();
+        }
+      }
+    }
+  }
+
+  const merryBanner = new MerryPixelBanner(merryCanvas, merryCtx);
+
+  merryCanvasBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const needsReveal = !cardRevealBody.classList.contains('revealed');
+    merryBanner.play({
+      onComplete: () => {
+        synth.playVictory();
+        if (needsReveal) {
+          cardRevealBody.classList.add('revealed');
+          if (!synth.isPlaying) {
+            setTimeout(() => {
+              synth.startBgm();
+              updateMusicBtn(true);
+            }, 340);
+          }
+        }
+      }
+    });
+  });
+
   function enterCardStage() {
     chaseStage.classList.add('leaving');
     setTimeout(() => {
       chaseStage.hidden = true;
+      cardRevealBody.classList.remove('revealed');
       cardStage.classList.add('visible');
       cardStage.setAttribute('aria-hidden', 'false');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+
       requestAnimationFrame(() => {
         cardStage.classList.add('entered');
+        merryBanner.play({
+          onComplete: () => {
+            synth.playVictory();
+            cardRevealBody.classList.add('revealed');
+            if (!synth.isPlaying) {
+              setTimeout(() => {
+                synth.startBgm();
+                updateMusicBtn(true);
+              }, 340);
+            }
+          }
+        });
       });
     }, 440);
   }
@@ -423,6 +753,8 @@
   function resetChaseStage() {
     state.chaseHits = 0;
     state.chaseLocked = false;
+    merryBanner.stop();
+    cardRevealBody.classList.remove('revealed');
     cardStage.classList.remove('entered', 'visible');
     cardStage.setAttribute('aria-hidden', 'true');
     chaseStage.hidden = false;
@@ -455,11 +787,7 @@
     } else {
       state.chaseLocked = true;
       synth.playVictory();
-      setTimeout(() => {
-        synth.startBgm();
-        updateMusicBtn(true);
-      }, 360);
-      setTimeout(enterCardStage, 1050);
+      setTimeout(enterCardStage, 950);
     }
   });
 
@@ -708,5 +1036,11 @@
   resizeCanvas();
   initSnow();
   window.addEventListener('resize', resizeCanvas);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && synth.isPlaying) {
+      synth.stopBgm();
+      updateMusicBtn(false);
+    }
+  });
   animateCanvas();
 })();

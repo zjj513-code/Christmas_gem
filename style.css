@@ -64,7 +64,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(180deg, rgba(245, 239, 230, 0.94) 0%, rgba(245, 239, 230, 0.72) 72%, transparent 100%);
+  background: linear-gradient(180deg, var(--bg-cream) 0%, var(--bg-cream) 74%, rgba(245, 239, 230, 0) 100%);
   pointer-events: none;
 }
 
@@ -448,6 +448,100 @@ body {
 .stage-card.entered {
   opacity: 1;
   transform: translateY(0);
+}
+
+/* Pixel-by-Pixel "MERRY CHRISTMAS" Assembly Banner */
+.pixel-banner-card {
+  background: var(--card-paper);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 12px 14px 11px;
+  margin-bottom: 16px;
+}
+
+.pixel-banner-card.celebrate {
+  animation: boxBump 0.28s steps(2, end);
+}
+
+.banner-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 2px dashed var(--border-soft);
+}
+
+.banner-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--terracotta-dark);
+}
+
+.banner-progress {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border: 1.5px solid var(--ink);
+  background: #fdeee7;
+  color: var(--terracotta-dark);
+}
+
+.banner-progress.done {
+  background: #e6f2ec;
+  color: var(--pine);
+}
+
+.merry-canvas-btn {
+  display: block;
+  width: 100%;
+  padding: 6px;
+  border: 2px solid var(--border-soft);
+  background: #faf5ec;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s ease, transform 0.1s ease;
+}
+
+.merry-canvas-btn:active {
+  transform: scale(0.99);
+}
+
+.merry-canvas-btn:focus-visible {
+  border-color: var(--terracotta);
+}
+
+.merry-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 69 / 33;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.banner-caption {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* Staged reveal for tree, letter & actions after pixel greeting completes */
+.card-reveal-body {
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card-reveal-body.revealed {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
 }
 
 /* Pixel Scene Card */
