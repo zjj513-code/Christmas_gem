@@ -218,12 +218,12 @@ body {
    ACT 1: Mischievous Pixel Puppy Chase Stage
    ========================================================================== */
 .stage-chase {
-  min-height: 100dvh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   padding: calc(64px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));
   gap: 12px;
-  transition: opacity 0.45s ease, transform 0.45s ease;
+  transition: opacity 0.12s ease, transform 0.12s ease;
 }
 
 .stage-chase.leaving {
@@ -312,17 +312,14 @@ body {
 }
 
 .paw-slot {
-  width: 11px;
-  height: 11px;
-  border: 2px solid var(--ink);
-  background: var(--bg-cream);
-  display: inline-block;
-  transition: background 0.15s steps(2);
+  width: 18px;
+  height: 18px;
+  background: #d9cdbc;
+  --paw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath d='M0 2h2v3H0zM3 0h1.5v3H3zM5.5 0H7v3H5.5zM8 2h2v3H8zM4 4h2v1h1v1h1v1h1v2H6V8H4v1H1V7h1V6h1V5h1z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--paw) center / contain no-repeat;
+  mask: var(--paw) center / contain no-repeat;
 }
-
-.paw-slot.filled {
-  background: var(--terracotta);
-}
+.paw-slot.filled { background: var(--terracotta-dark); animation: boxBump .24s steps(2); }
 
 .paw-count {
   margin-left: 3px;
@@ -343,8 +340,8 @@ body {
 .chase-arena {
   position: relative;
   flex: 1;
-  min-height: 360px;
-  max-height: 500px;
+  min-height: 270px;
+  max-height: 540px;
   background: var(--card-paper);
   border: 2px solid var(--ink);
   box-shadow: 4px 4px 0 var(--ink);
@@ -363,21 +360,29 @@ body {
   pointer-events: none;
 }
 
-.arena-decor {
-  position: absolute;
-  pointer-events: none;
-  opacity: 0.72;
+.lights, .snowfield { position: absolute; left: 0; width: 100%; pointer-events: none; }
+.lights { top: 0; }
+.snowfield { bottom: 0; }
+.glint { animation: lights 1.5s steps(1) infinite; }
+@keyframes lights { 50% { fill: #eba844; } }
+.spark {
+  position: absolute; left: 16%; top: 38%; width: 3px; height: 3px;
+  color: #e6b450; background: currentColor;
+  box-shadow: 3px 0, -3px 0, 0 3px, 0 -3px, 0 6px, 0 -6px;
+  animation: shine 2s steps(1) infinite;
 }
-
-.decor-tree-left {
-  left: 12px;
-  bottom: 10px;
-}
-
-.decor-tree-right {
-  right: 12px;
-  top: 12px;
-}
+@keyframes shine { 50% { left: 80%; top: 60%; } }
+.chase-title { flex-shrink: 0; }
+.recipient-pill { min-width: 0; }
+#chase-recipient { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.narrator-box { cursor: pointer; }
+.sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(100%); overflow: hidden; }
+.narrator-text::after { content: ""; display: inline-block; width: 8px; height: 6px; margin-left: 6px;
+  clip-path: polygon(0 0,100% 0,100% 33%,75% 33%,75% 66%,62% 66%,62% 100%,38% 100%,38% 66%,25% 66%,25% 33%,0 33%);
+  background: var(--terracotta); animation: prompt 1s steps(1) infinite; }
+.typing .narrator-text::after { visibility: hidden; }
+@keyframes prompt { 50% { opacity: .2; } }
+.chase-foot-hint b { color: var(--terracotta-dark); }
 
 .arena-fx-layer {
   position: absolute;
@@ -418,7 +423,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: left 0.24s cubic-bezier(0.22, 1.32, 0.36, 1), top 0.24s cubic-bezier(0.22, 1.32, 0.36, 1);
+  transition: left 0.22s steps(6), top 0.22s steps(6);
   outline: none;
 }
 
@@ -503,16 +508,38 @@ body {
   margin-bottom: 12px;
 }
 
-.puppy-tail {
-  transform-box: fill-box;
-  transform-origin: left center;
-  animation: tailWag 0.5s steps(2, end) infinite;
+/* Sprite frames use SVG grid units, keeping the black outlines horizontal. */
+.puppy-tail { animation: wag .44s steps(2) infinite; }
+@keyframes wag { 50% { transform: translateY(-2px); } }
+.eyes { transform-origin: 12px 11px; animation: blink 3.2s steps(1) infinite; }
+@keyframes blink { 47%, 55% { transform: scaleY(.5); } 51%, 58% { transform: none; } }
+.ear-left, .ear-right { animation: listen 3.2s steps(1) infinite; }
+.ear-right { animation-delay: -.18s; }
+@keyframes listen { 12%, 20% { transform: translateY(-1px); } 16%, 25% { transform: none; } }
+.chase-puppy-btn[data-step="1"] :is(.ear-left,.ear-right),
+.chase-puppy-btn[data-step="4"] :is(.ear-left,.ear-right) { animation: flap .48s steps(3); }
+@keyframes flap { 30% { transform: translateY(-4px); } 70% { transform: translateY(1px); } }
+[data-step="2"] .face-cheeky rect:last-child { animation: tease .55s steps(1) infinite; }
+@keyframes tease { 50% { transform: translateY(-1px); } }
+.front-paws { display: none; }
+:is([data-step="3"],[data-step="5"]) .front-paws { display: inline; }
+[data-step="3"] .eyes { transform: scaleY(.5); animation: none; }
+[data-step="4"] .face-nervous rect:nth-child(3) { animation: sweat .7s steps(3) infinite; }
+@keyframes sweat { to { transform: translateY(3px); opacity: .3; } }
+[data-step="5"] .foot-l, [data-step="5"] .foot-r { animation: kick .16s steps(1) infinite; }
+[data-step="5"] .foot-r { animation-delay: -.08s; }
+@keyframes kick { 50% { transform: translateY(1px); } }
+[data-step="5"].hopping .puppy-sprite-wrap { animation: caught .48s steps(4) forwards; }
+@keyframes caught { 45%, 100% { transform: translateY(-9px); } 65% { transform: translateY(-5px); } }
+[data-step="5"] .puppy-speech-tag { margin-bottom: 11px; }
+[data-step="0"] .pixel-puppy-svg { width: 120px; height: 120px; }
+.poof-tag::after {
+  content: ""; position: absolute; top: 24px; left: 50%; width: 7px; height: 7px;
+  color: #b5ab99; background: currentColor;
+  box-shadow: -9px -3px, 8px 2px, -18px 4px, 17px -4px;
+  animation: dust .4s steps(3) forwards;
 }
-
-@keyframes tailWag {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-1px); }
-}
+@keyframes dust { to { transform: scale(1.6) translateY(-6px); opacity: 0; } }
 
 .chase-foot-hint {
   margin: 0;
@@ -529,7 +556,7 @@ body {
   padding: calc(64px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom));
   opacity: 0;
   transform: translateY(14px);
-  transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .stage-card.visible {
@@ -543,58 +570,15 @@ body {
 
 /* Pixel-by-Pixel "MERRY CHRISTMAS" Assembly Banner */
 .pixel-banner-card {
-  background: var(--card-paper);
   border: 2px solid var(--ink);
-  box-shadow: 4px 4px 0 var(--ink);
-  padding: 12px 14px 11px;
-  margin-bottom: 16px;
-}
-
-.pixel-banner-card.celebrate {
-  animation: boxBump 0.28s steps(2, end);
-}
-
-.banner-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-  padding-bottom: 6px;
   border-bottom: 2px dashed var(--border-soft);
+  box-shadow: 4px 2px 0 var(--ink);
 }
-
-.banner-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--terracotta-dark);
-}
-
-.banner-progress {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border: 1.5px solid var(--ink);
-  background: #fdeee7;
-  color: var(--terracotta-dark);
-}
-
-.banner-progress.done {
-  background: #e6f2ec;
-  color: var(--pine);
-}
-
 .merry-canvas-btn {
-  display: block;
-  width: 100%;
-  padding: 6px;
-  border: 2px solid var(--border-soft);
-  background: #faf5ec;
-  cursor: pointer;
-  outline: none;
-  transition: border-color 0.15s ease, transform 0.1s ease;
+  width: 100%; display: block; position: relative; padding: 0;
+  background: #faf5ec; border: 0; cursor: pointer;
 }
+.skip { position: absolute; right: 6px; bottom: 4px; font: 11px var(--font-pixel); color: var(--ink-soft); }
 
 .merry-canvas-btn:active {
   transform: scale(0.99);
@@ -606,34 +590,16 @@ body {
 
 .merry-canvas {
   display: block;
-  width: 100%;
+  width: min(100%, 276px);
+  margin: auto;
   height: auto;
   aspect-ratio: 69 / 33;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
 
-.banner-caption {
-  margin: 8px 0 0;
-  text-align: center;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--ink-soft);
-}
-
-/* Staged reveal for tree, letter & actions after pixel greeting completes */
-.card-reveal-body {
-  opacity: 0;
-  transform: translateY(16px);
-  pointer-events: none;
-  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.card-reveal-body.revealed {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
+.card-reveal-body.revealed { animation: reveal .18s steps(4); }
+@keyframes reveal { from { opacity: 0; transform: translateY(5px); } }
 
 /* Pixel Scene Card */
 .pixel-scene-card {
@@ -665,23 +631,23 @@ body {
 }
 
 .scene-stage {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px 6px 4px;
-  background: linear-gradient(180deg, #faf5ec 0%, #f1e8da 100%);
+  display: flex; align-items: flex-end; justify-content: space-evenly;
+  background: linear-gradient(to top, #ede7d9 0 26%, #faf5ec 26%);
+  padding: 6px 0;
   border: 2px solid var(--border-soft);
 }
-
-.pixel-tree-svg {
-  width: 196px;
-  height: auto;
-  image-rendering: pixelated;
-  user-select: none;
-  -webkit-user-select: none;
+.pixel-tree-svg { width: min(46%, 144px); user-select: none; image-rendering: pixelated; }
+.companion-puppy { width: clamp(60px, 19vw, 80px); height: auto; }
+.revealed .pet-puppy-btn { animation: trot .72s steps(6); }
+@keyframes trot {
+  0% { transform: translate(48px,-6px); }
+  20% { transform: translate(36px,0); }
+  40% { transform: translate(24px,-8px); }
+  60% { transform: translate(12px,0); }
+  80% { transform: translate(6px,-6px); }
 }
+.loved .companion-puppy { animation: puppyHop .35s steps(3); }
+.pet-puppy-btn.cool .puppy-tail { animation-duration: .22s; }
 
 .tree-star {
   cursor: pointer;
@@ -844,31 +810,14 @@ body {
   background: var(--card-paper);
   border: 2px solid var(--ink);
   box-shadow: 4px 4px 0 var(--ink);
-  padding: 20px 18px 18px;
+  border-top: 0;
+  padding: 15px 18px;
+  overflow-wrap: anywhere;
+  margin-bottom: 16px;
 }
 
-.letter-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-  padding-bottom: 8px;
-  border-bottom: 2px solid var(--bg-warm);
-}
-
-.letter-badge {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: #fff;
-  background: var(--pine);
-  padding: 3px 8px;
-}
-
-.letter-date {
-  font-size: 12px;
-  color: var(--ink-soft);
-}
+.signoff { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 12px; }
+.signoff time { font-size: 11px; color: var(--ink-soft); flex-shrink: 0; }
 
 .letter-salutation {
   margin: 0 0 10px;
@@ -882,13 +831,13 @@ body {
   margin: 0;
   font-family: var(--font-serif);
   font-size: 15.5px;
-  line-height: 1.85;
+  line-height: 1.65;
   color: var(--ink);
   white-space: pre-line;
 }
 
 .letter-sender {
-  margin: 14px 0 0;
+  margin: 0;
   text-align: right;
   font-family: var(--font-serif);
   font-size: 14.5px;
@@ -899,62 +848,25 @@ body {
   color: var(--ink);
 }
 
-.pixel-divider {
-  margin: 18px 0 16px;
-  height: 2px;
-  border-top: 2px dashed var(--border-soft);
-}
-
-/* Pixel Gift Box */
 .gift-box-btn {
-  width: 100%;
-  border: 2px solid var(--ink);
-  background: var(--bg-cream);
-  box-shadow: 3px 3px 0 var(--ink);
-  padding: 12px 14px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  cursor: pointer;
-  text-align: left;
-  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  display: flex; align-items: center; flex-direction: column;
+  min-width: 50px; padding: 0 0 4px; border: none; background: transparent; cursor: pointer;
 }
-
-.gift-box-btn:active {
-  transform: translate(3px, 3px);
-  box-shadow: 0 0 0 var(--ink);
-}
-
-.pixel-gift-svg {
-  flex-shrink: 0;
-  image-rendering: pixelated;
-  animation: giftHop 1.6s steps(2, end) infinite;
-}
+.pixel-gift-svg { width: 48px; height: 48px; animation: giftHop 1.5s steps(2) infinite; }
+.gift-box-btn .pet-label { color: var(--ink); background: #ffdd86; }
+.revealed .gift-box-btn { animation: deliver .72s steps(5); }
+@keyframes deliver { 0%, 45% { opacity: 0; transform: translate(-38px,-26px); } }
 
 @keyframes giftHop {
   0%, 75%, 100% { transform: translateY(0); }
   85% { transform: translateY(-4px); }
 }
 
-.gift-cta-text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
 
-.gift-cta-text strong {
-  font-family: var(--font-pixel);
-  font-size: 13.5px;
-  color: var(--ink);
-}
-
-.gift-cta-text small {
-  font-family: var(--font-pixel);
-  font-size: 11.5px;
-  color: var(--ink-soft);
-}
 
 .gift-result {
+  margin-top: 15px;
+  scroll-margin-block: 65px 16px;
   text-align: center;
   animation: boxBump 0.25s steps(2, end);
 }
@@ -1077,6 +989,7 @@ body {
 }
 
 .bottom-sheet {
+  max-height: 95dvh; overflow-y: auto;
   width: 100%;
   max-width: 440px;
   background: var(--bg-cream);
@@ -1139,7 +1052,7 @@ body {
   color: var(--ink);
   padding: 10px 12px;
   font-family: var(--font-pixel);
-  font-size: 13.5px;
+  font-size: 16px;
   line-height: 1.5;
   resize: none;
   outline: none;
@@ -1162,4 +1075,38 @@ body {
   font-weight: 700;
   text-align: center;
   color: var(--pine);
+}
+
+#manual-url { width: 100%; padding: 8px; font-size: 16px; }
+button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--terracotta-dark); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.wish-banner { min-height: 52px; overflow-wrap: anywhere; }
+@media (max-height: 700px), (max-width: 360px) {
+  .stage { padding-inline: 12px; }
+  .stage-chase { gap: 9px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .narrator-box { padding: 8px 10px; }
+  .paw-progress { gap: 3px; }
+  .narrator-meta { margin-bottom: 5px; padding-bottom: 4px; }
+  .narrator-text { font-size: 13px; line-height: 1.6; min-height: 42px; }
+  .letter-card, .pixel-scene-card { padding: 12px; }
+  .letter-body { font-size: 15px; }
+  .merry-canvas { width: 207px; }
+  .pet-label { padding-inline: 3px; }
+  .card-actions button { padding-inline: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+.chase-puppy-btn[data-step="3"] .pup-head { transform: translateY(4px); }
+[data-step="3"] .front-paws { transform: translateY(3px); }
+[data-step="3"] .puppy-tail { animation-duration: .24s; }
+[data-step="5"] .front-paws { animation: flail .16s steps(1) infinite; }
+@keyframes flail { 50% { transform: translateY(-1px); } }
+.pet-puppy-btn, .gift-box-btn { touch-action: manipulation; }
+.scene-stage.unwrapped .pet-puppy-btn { margin-right: 5%; }
+@media (max-height: 610px) {
+  .stage-chase { padding-top: calc(55px + env(safe-area-inset-top)); }
+  .top-bar { padding-top: calc(8px + env(safe-area-inset-top)); }
+  .chase-foot-hint { font-size: 11px; }
 }
