@@ -73,6 +73,18 @@
     '汪！圣诞快乐啦，不准欺负小狗！'
   ];
 
+  const COOL_PET_QUIPS = [
+    '墨镜一戴，谁都不爱。摸一下依然收你 50 😎',
+    '大佬小狗现在只接受奶茶贿赂，不接受白嫖 🧋',
+    '行吧随便你摸，狗生就这样了… 躺平 🐾'
+  ];
+
+  const STAR_EGG_QUIPS = [
+    '星星都要被你点冒烟了，放心，2026 的愿望包灵的！ ✨',
+    '再点树顶星星就要申请工伤赔偿了 ★',
+    '好了好了愿望已加急置顶，保真！ 🎄'
+  ];
+
   const GIFTS = [
     {
       tag: '暖冬限定券',
@@ -80,24 +92,39 @@
       desc: '下次见面凭截图领取一杯奶茶。'
     },
     {
-      tag: '2026 好运签',
-      title: '烦恼一键清零卡',
-      desc: '把今年所有的疲惫与小插曲都留在雪地里，接下来只负责轻松、开心与被偏爱。'
+      tag: '小狗预约',
+      title: '暴富沾光预约券',
+      desc: '祝你明年发大财，本券持有者明年需自觉请我吃顿好的。'
     },
     {
-      tag: '冬夜星愿',
-      title: '如愿以偿加速券',
-      desc: '你心里悄悄许下的那件小事，正在冬夜的像素星光里慢慢发光，很快会有好消息。'
+      tag: '尊贵特权',
+      title: '地球氧气畅吸年卡',
+      desc: '凭本券可在 2026 年免费呼吸空气，不限次数、不限流量，先吸先得。'
     },
     {
-      tag: '友谊 / 温暖卡',
-      title: '随时兜底陪伴券',
-      desc: '无论开心想分享，还是深夜想吐槽，随时发消息给我，我一直都在。'
+      tag: '权威认证',
+      title: '明天准时到来保证书',
+      desc: '经大耳朵小狗精密测算：不出意外的话，今天过完明天就会来。不用谢。'
     },
     {
-      tag: '小狗彩蛋',
-      title: '大耳朵招财护身符',
-      desc: '祝你新的一年睡眠满分、灵感在线、钱包鼓鼓，买喜欢的东西都不用犹豫。'
+      tag: '黑科技',
+      title: '物理黑屏体验券',
+      desc: '觉得屏幕太刺眼？现在把眼睛闭上，画面瞬间变黑。最终解释权归小狗所有。'
+    },
+    {
+      tag: '养生秘籍',
+      title: '口渴解决方案指南',
+      desc: '当你觉得口渴的时候，喝一口水通常就不那么渴了。剩下的靠你自己悟。'
+    },
+    {
+      tag: '情绪价值',
+      title: '假装中了 100 万券',
+      desc: '虽然这张券什么也换不了，但你可以闭眼假装自己中了 100 万，先爽三秒再说。'
+    },
+    {
+      tag: '法务免责',
+      title: '本券无效声明书',
+      desc: '恭喜抽中全池最稀有卡片！它的唯一作用就是郑重通知你——你的抽奖次数已用完。'
     }
   ];
 
@@ -105,13 +132,20 @@
     to: DEFAULTS.to,
     from: DEFAULTS.from,
     msg: DEFAULTS.msg,
+    vip: false,
     chaseHits: 0,
     chaseLocked: false,
     missIndex: 0,
+    consecutiveMisses: 0,
     petIndex: 0,
+    petCount: 0,
+    starEggIndex: 0,
+    brandTaps: 0,
+    snowstorm: false,
     litOrnaments: new Set(),
     starLit: false,
     giftDrawn: false,
+    giftCheatTaps: 0,
     lastGiftIndex: -1
   };
 
@@ -124,6 +158,7 @@
       if (to) state.to = to;
       if (from) state.from = from;
       if (msg) state.msg = msg;
+      if (params.get('vip') === '1') state.vip = true;
     } catch {}
   }
 
@@ -209,6 +244,19 @@
       this.playTone(scale[idx], 'triangle', 0.032, 0.075);
     }
 
+    playEasterEgg() {
+      const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+      notes.forEach((f, idx) => {
+        setTimeout(() => this.playTone(f, 'square', 0.032, 0.14), idx * 65);
+      });
+    }
+
+    playMercy() {
+      this.playTone(330, 'triangle', 0.05, 0.14);
+      setTimeout(() => this.playTone(261.63, 'triangle', 0.05, 0.18), 110);
+      setTimeout(() => this.playTone(392, 'square', 0.03, 0.16), 240);
+    }
+
     startBgm() {
       if (this.isPlaying) return;
       if (!this.ensureContext()) return;
@@ -256,6 +304,7 @@
   const snowPixels = [];
   const bursts = [];
   const SNOW_COUNT = 46;
+  const SNOWSTORM_COUNT = 150;
 
   function resizeCanvas() {
     width = window.innerWidth;
@@ -266,23 +315,33 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function createSnowPixel(randomY = true) {
-    const sizes = [3, 4, 5];
+  function createSnowPixel(randomY = true, storm = state.snowstorm) {
+    const sizes = storm ? [3, 4, 5, 6] : [3, 4, 5];
     const size = sizes[Math.floor(Math.random() * sizes.length)];
+    const stormPalette = [
+      'rgba(255, 255, 255, 0.92)',
+      'rgba(255, 255, 255, 0.85)',
+      'rgba(217, 104, 70, 0.55)',
+      'rgba(230, 180, 80, 0.6)',
+      'rgba(54, 112, 88, 0.45)'
+    ];
     return {
       x: Math.random() * width,
       y: randomY ? Math.random() * height : -8,
       size,
-      vy: 0.4 + size * 0.14,
-      vx: (Math.random() - 0.5) * 0.28,
-      color: Math.random() > 0.25 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(217, 104, 70, 0.22)'
+      vy: storm ? 1.3 + size * 0.34 : 0.4 + size * 0.14,
+      vx: storm ? -1.1 - Math.random() * 1.4 : (Math.random() - 0.5) * 0.28,
+      color: storm
+        ? stormPalette[Math.floor(Math.random() * stormPalette.length)]
+        : (Math.random() > 0.25 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(217, 104, 70, 0.22)')
     };
   }
 
   function initSnow() {
     snowPixels.length = 0;
-    for (let i = 0; i < SNOW_COUNT; i++) {
-      snowPixels.push(createSnowPixel(true));
+    const count = state.snowstorm ? SNOWSTORM_COUNT : SNOW_COUNT;
+    for (let i = 0; i < count; i++) {
+      snowPixels.push(createSnowPixel(true, state.snowstorm));
     }
   }
 
@@ -344,7 +403,39 @@
   /* ========================================================================
      4. ACT 1: Mischievous 5-Tap White Big-Eared Puppy Chase
      ======================================================================== */
+  const brandChip = document.getElementById('brand-chip');
+  const brandText = document.getElementById('brand-text');
   const musicToggleBtn = document.getElementById('music-toggle');
+
+  function setSnowstormMode(active) {
+    state.snowstorm = active;
+    brandChip.classList.toggle('snowstorm', active);
+    brandText.textContent = active ? 'DEC 25 · SNOWSTORM!!' : 'DEC 25 · PIXEL XMAS';
+    initSnow();
+    if (active) {
+      const rect = brandChip.getBoundingClientRect();
+      spawnPixelBurst(rect.left + rect.width / 2, rect.bottom + 8, 26);
+      synth.playEasterEgg();
+    } else {
+      synth.playTone(523.25, 'triangle', 0.04, 0.12);
+    }
+  }
+
+  brandChip.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (state.snowstorm) {
+      state.brandTaps = 0;
+      setSnowstormMode(false);
+      return;
+    }
+    state.brandTaps += 1;
+    if (state.brandTaps >= 5) {
+      state.brandTaps = 0;
+      setSnowstormMode(true);
+    } else {
+      synth.playTone(440 + state.brandTaps * 60, 'triangle', 0.025, 0.06);
+    }
+  });
   const chaseStage = document.getElementById('chase-stage');
   const chaseArena = document.getElementById('chase-arena');
   const arenaFxLayer = document.getElementById('arena-fx-layer');
@@ -754,6 +845,8 @@
   function resetChaseStage() {
     state.chaseHits = 0;
     state.chaseLocked = false;
+    state.consecutiveMisses = 0;
+    chasePuppyBtn.classList.remove('mercy-mode');
     merryBanner.stop();
     cardRevealBody.classList.remove('revealed');
     cardStage.classList.remove('entered', 'visible');
@@ -767,6 +860,9 @@
   chasePuppyBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     if (state.chaseLocked) return;
+
+    state.consecutiveMisses = 0;
+    chasePuppyBtn.classList.remove('mercy-mode');
 
     const prevLeft = parseFloat(chasePuppyBtn.style.left) || 50;
     const prevTop = parseFloat(chasePuppyBtn.style.top) || 52;
@@ -792,9 +888,21 @@
     }
   });
 
-  // Mischievous quip if user taps empty space inside the arena
+  // Mischievous quip if user taps empty space inside the arena (+ 5-miss mercy Easter egg)
   chaseArena.addEventListener('click', (e) => {
     if (state.chaseLocked || e.target.closest('#chase-puppy-btn')) return;
+    state.consecutiveMisses += 1;
+
+    if (state.consecutiveMisses === 5) {
+      chasePuppyBtn.style.left = '50%';
+      chasePuppyBtn.style.top = '52%';
+      chasePuppyBtn.classList.add('mercy-mode');
+      puppySpeechTag.textContent = '站着不动让你点总行了吧';
+      bumpNarrator('已为你自动开启「尊老爱幼防手残保护模式」… 🫣');
+      synth.playMercy();
+      return;
+    }
+
     synth.playMiss();
     bumpNarrator(MISS_QUIPS[state.missIndex % MISS_QUIPS.length]);
     state.missIndex += 1;
@@ -811,6 +919,7 @@
   const treeStatus = document.getElementById('tree-status');
   const lightAllBtn = document.getElementById('light-all-btn');
   const petPuppyBtn = document.getElementById('pet-puppy-btn');
+  const petLabel = document.getElementById('pet-label');
 
   function setWishBanner(text, highlight = true) {
     wishBanner.textContent = `✦ ${text}`;
@@ -877,7 +986,31 @@
     });
   });
 
-  function lightEntireTree(event) {
+  function triggerStarFireworks() {
+    treeStar.classList.remove('overheated');
+    void treeStar.offsetWidth;
+    treeStar.classList.add('overheated');
+
+    const rect = treeStar.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    spawnPixelBurst(cx, cy, 20);
+    setTimeout(() => spawnPixelBurst(cx - 46, cy + 16, 16), 150);
+    setTimeout(() => spawnPixelBurst(cx + 46, cy + 16, 16), 300);
+
+    synth.playEasterEgg();
+    const quip = STAR_EGG_QUIPS[state.starEggIndex % STAR_EGG_QUIPS.length];
+    state.starEggIndex += 1;
+    setWishBanner(quip, true);
+  }
+
+  function lightEntireTree(event, fromStar = false) {
+    const alreadyFull = state.starLit || state.litOrnaments.size === ornaments.length;
+    if (alreadyFull && fromStar) {
+      triggerStarFireworks();
+      return;
+    }
+
     state.starLit = true;
     ornaments.forEach((orn, idx) => {
       state.litOrnaments.add(orn.dataset.id);
@@ -894,43 +1027,64 @@
     updateTreeProgress();
   }
 
-  treeStar.addEventListener('click', (e) => { e.stopPropagation(); lightEntireTree(e); });
+  treeStar.addEventListener('click', (e) => { e.stopPropagation(); lightEntireTree(e, true); });
   treeStar.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      lightEntireTree();
+      lightEntireTree(null, true);
     }
   });
-  lightAllBtn.addEventListener('click', (e) => { e.stopPropagation(); lightEntireTree(e); });
+  lightAllBtn.addEventListener('click', (e) => { e.stopPropagation(); lightEntireTree(e, false); });
 
-  // Pet the companion white big-eared puppy
+  // Pet the companion white big-eared puppy (+ 5-pet cool sunglasses Easter egg)
   petPuppyBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    const quip = PET_QUIPS[state.petIndex % PET_QUIPS.length];
-    state.petIndex += 1;
-    setWishBanner(quip, true);
+    state.petCount += 1;
 
     petPuppyBtn.classList.remove('loved');
     void petPuppyBtn.offsetWidth;
     petPuppyBtn.classList.add('loved');
 
+    const rect = petPuppyBtn.getBoundingClientRect();
+
+    if (state.petCount === 5) {
+      petPuppyBtn.classList.add('cool');
+      petLabel.textContent = '大佬小狗 😎';
+      setWishBanner('够了！再摸按秒收费，微信转账 50 块谢谢 😎', true);
+      spawnPixelBurst(rect.left + rect.width / 2, rect.top + 18, 24);
+      synth.playEasterEgg();
+      return;
+    }
+
+    if (state.petCount > 5) {
+      const coolQuip = COOL_PET_QUIPS[(state.petCount - 6) % COOL_PET_QUIPS.length];
+      setWishBanner(coolQuip, true);
+      spawnPixelBurst(rect.left + rect.width / 2, rect.top + 20, 12);
+      synth.playTone(587.33, 'square', 0.03, 0.09);
+      setTimeout(() => synth.playTone(783.99, 'square', 0.03, 0.14), 75);
+      return;
+    }
+
+    const quip = PET_QUIPS[state.petIndex % PET_QUIPS.length];
+    state.petIndex += 1;
+    setWishBanner(quip, true);
+
     synth.playTone(659.25, 'square', 0.03, 0.09);
     setTimeout(() => synth.playTone(880, 'square', 0.03, 0.14), 75);
-
-    const rect = petPuppyBtn.getBoundingClientRect();
     spawnPixelBurst(rect.left + rect.width / 2, rect.top + 20, 10);
   });
 
-  // Pixel Mystery Gift Box (one-time draw per card)
+  // Pixel Mystery Gift Box (one-time draw per card + weighted milk tea / VIP backdoor + busted Easter egg)
   const giftBoxStage = document.getElementById('gift-box-stage');
   const giftBoxBtn = document.getElementById('gift-box-btn');
   const giftResult = document.getElementById('gift-result');
   const giftTag = document.getElementById('gift-tag');
   const giftTitle = document.getElementById('gift-title');
   const giftDesc = document.getElementById('gift-desc');
+  const giftOnceNote = document.getElementById('gift-once-note');
 
   function getGiftStorageKey() {
-    return `christmas_gem_gift_v1:${state.to}:${state.from}`;
+    return `christmas_gem_gift_v2:${state.to}:${state.from}:${state.vip ? 'vip' : 'std'}`;
   }
 
   function renderGiftTicket(idx) {
@@ -957,9 +1111,16 @@
     } catch {}
   }
 
+  function pickGiftIndex() {
+    if (state.vip) return 0;
+    // 28% chance for milk tea voucher, 72% evenly spread across the remaining tickets
+    if (Math.random() < 0.28) return 0;
+    return 1 + Math.floor(Math.random() * (GIFTS.length - 1));
+  }
+
   function drawGift(event) {
     if (state.giftDrawn) return;
-    const idx = Math.floor(Math.random() * GIFTS.length);
+    const idx = pickGiftIndex();
     renderGiftTicket(idx);
 
     try {
@@ -976,6 +1137,25 @@
   }
 
   giftBoxBtn.addEventListener('click', drawGift);
+
+  // Easter egg: tapping "限抽一次" 5 times busts the user trying to re-roll
+  giftOnceNote.addEventListener('click', (e) => {
+    e.stopPropagation();
+    state.giftCheatTaps += 1;
+    const rect = giftOnceNote.getBoundingClientRect();
+    if (state.giftCheatTaps === 5) {
+      giftOnceNote.classList.add('busted');
+      giftOnceNote.textContent = '🐕 哟，想卡 Bug 重抽呢？被小狗抓包了吧！惩罚：祝你圣诞快乐 × 100 🎄';
+      spawnPixelBurst(rect.left + rect.width / 2, rect.top + 8, 24);
+      synth.playEasterEgg();
+    } else if (state.giftCheatTaps > 5) {
+      giftOnceNote.textContent = '🐕 还点呢？真没第二次机会了略略略，圣诞快乐 🐾';
+      spawnPixelBurst(rect.left + rect.width / 2, rect.top + 8, 10);
+      synth.playDodge(2);
+    } else {
+      synth.playTone(300 + state.giftCheatTaps * 45, 'triangle', 0.025, 0.06);
+    }
+  });
 
   // Replay puppy chase button
   document.getElementById('replay-chase-btn').addEventListener('click', resetChaseStage);

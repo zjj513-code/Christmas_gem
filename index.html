@@ -18,10 +18,10 @@
 
   <!-- Top Pixel Bar -->
   <header class="top-bar">
-    <div class="brand-chip">
+    <button id="brand-chip" class="brand-chip" type="button" aria-label="DEC 25 PIXEL XMAS">
       <span class="brand-dot" aria-hidden="true"></span>
-      <span>DEC 25 · PIXEL XMAS</span>
-    </div>
+      <span id="brand-text">DEC 25 · PIXEL XMAS</span>
+    </button>
     <button id="music-toggle" class="pixel-icon-btn" type="button" aria-label="切换8-bit背景音乐" title="音乐开关">
       <svg class="icon-sound-on" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" fill="currentColor">
         <rect x="6" y="2" width="7" height="2"/>
@@ -394,6 +394,14 @@
             <rect x="13" y="10" width="1" height="1" fill="#26221e"/>
             <rect x="14" y="9" width="1" height="1" fill="#26221e"/>
             <rect x="15" y="10" width="1" height="1" fill="#26221e"/>
+            <!-- Easter Egg: Cool Pixel Sunglasses (shown after 5 pets) -->
+            <g class="puppy-shades">
+              <rect x="7" y="9" width="10" height="1" fill="#26221e"/>
+              <rect x="8" y="9" width="3" height="2" fill="#26221e"/>
+              <rect x="13" y="9" width="3" height="2" fill="#26221e"/>
+              <rect x="8" y="9" width="1" height="1" fill="#fffdf9"/>
+              <rect x="13" y="9" width="1" height="1" fill="#fffdf9"/>
+            </g>
             <rect x="8" y="11" width="1" height="1" fill="#f3a69b"/>
             <rect x="15" y="11" width="1" height="1" fill="#f3a69b"/>
             <rect x="11" y="11" width="2" height="1" fill="#26221e"/>
@@ -415,7 +423,7 @@
               <rect x="17" y="20" width="2" height="1" fill="#26221e"/>
             </g>
           </svg>
-          <span class="pet-label">摸摸小狗</span>
+          <span class="pet-label" id="pet-label">摸摸小狗</span>
         </button>
       </div>
 
@@ -468,7 +476,7 @@
             <h2 class="ticket-title" id="gift-title">请你喝奶茶兑换券</h2>
             <p class="ticket-desc" id="gift-desc">下次见面凭截图领取一杯奶茶。</p>
           </div>
-          <p class="gift-once-note">✦ 每份贺卡限抽一次，记得截图保存哦</p>
+          <p class="gift-once-note" id="gift-once-note">✦ 每份贺卡限抽一次，记得截图保存哦</p>
         </div>
       </section>
     </article>

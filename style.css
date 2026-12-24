@@ -69,6 +69,7 @@ body {
 }
 
 .brand-chip {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -76,9 +77,27 @@ body {
   background: var(--card-paper);
   border: 2px solid var(--ink);
   box-shadow: 2px 2px 0 var(--ink);
+  color: var(--ink);
+  font-family: var(--font-pixel);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+}
+
+.brand-chip:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.brand-chip.snowstorm {
+  background: #e6f2ec;
+  color: var(--pine);
+}
+
+.brand-chip.snowstorm .brand-dot {
+  background: var(--gold);
 }
 
 .brand-dot {
@@ -412,6 +431,18 @@ body {
   color: #fff;
 }
 
+.chase-puppy-btn.mercy-mode .puppy-sprite-wrap {
+  animation: none;
+  transform: scale(1.4);
+  transition: transform 0.25s steps(3, end);
+}
+
+.chase-puppy-btn.mercy-mode .puppy-speech-tag {
+  background: #fff2b2;
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+
 .puppy-tail {
   transform-box: fill-box;
   transform-origin: left center;
@@ -613,6 +644,18 @@ body {
   50% { opacity: 0.85; }
 }
 
+.tree-star.overheated {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: starShake 0.36s steps(3, end);
+}
+
+@keyframes starShake {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-10deg) scale(1.16); }
+  75% { transform: rotate(10deg) scale(1.16); }
+}
+
 .ornament {
   cursor: pointer;
   outline: none;
@@ -685,6 +728,19 @@ body {
   background: var(--card-paper);
   border: 1.5px solid var(--ink);
   padding: 1px 6px;
+}
+
+.puppy-shades {
+  display: none;
+}
+
+.pet-puppy-btn.cool .puppy-shades {
+  display: inline;
+}
+
+.pet-puppy-btn.cool .pet-label {
+  background: var(--ink);
+  color: var(--gold);
 }
 
 .tree-bar {
@@ -892,6 +948,21 @@ body {
   font-size: 11.5px;
   font-weight: 700;
   color: var(--ink-soft);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  padding: 4px 6px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.gift-once-note.busted {
+  background: #fdeee7;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--terracotta-dark);
+  padding: 8px 10px;
+  line-height: 1.55;
+  animation: boxBump 0.25s steps(2, end);
 }
 
 /* Footer Action Buttons */
