@@ -1,0 +1,9 @@
+{
+  "name": "christmas-gem",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pixel-art interactive mobile Christmas greeting card",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

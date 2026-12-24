@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection cards (ID: 6-12 lowercase alphanumeric short ID, e.g. k7m3p9x2)
+//   - to: string (required, 1..24 chars, recipient display name)
+//   - from: string (required, 1..24 chars, sender display name)
+//   - msg: string (required, 1..160 chars, greeting card message body)
+//   - createdAt: timestamp (required, server-generated UTC timestamp)
+//
+// Access Matrix:
+// Collection cards -> get: server only (Cloud Run backend via IAM / Admin REST with LRU cache);
+//                     list: server only (denied to all browser clients);
+//                     create: server only (Cloud Run backend POST /api/cards with strict validation & per-IP rate limiting);
+//                     update: server only (immutable cards; denied to all browser clients);
+//                     delete: server only (denied to all browser clients).
+// All other paths  -> denied by default to all clients.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Cards are read and written exclusively by the trusted Cloud Run Node.js backend (server.js),
+    // which enforces strict schema/length limits, per-IP rate limiting, and LRU caching.
+    // Direct browser/client access to Firestore is completely denied.
+    match /cards/{cardId} {
+      allow read, write: if false;
+    }
+
+    // Default deny for all other collections and subcollections.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

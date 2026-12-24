@@ -152,6 +152,18 @@
 
   function readQueryParams() {
     try {
+      const injected = window.__CARD_DATA__;
+      if (injected && typeof injected === 'object') {
+        const to = typeof injected.to === 'string' ? injected.to.trim().slice(0, 24) : '';
+        const from = typeof injected.from === 'string' ? injected.from.trim().slice(0, 24) : '';
+        const msg = typeof injected.msg === 'string' ? injected.msg.trim().slice(0, 160) : '';
+        const id = typeof injected.cardId === 'string' ? injected.cardId : '';
+        if (to) state.to = to;
+        if (from) state.from = from;
+        if (msg) state.msg = msg;
+        if (/^[a-z0-9]{6,24}$/.test(id)) state.cardId = id;
+        return;
+      }
       const params = new URLSearchParams(window.location.search);
       const to = (params.get('to') || '').trim().slice(0, 24);
       const from = (params.get('from') || '').trim().slice(0, 24);
@@ -160,7 +172,7 @@
       if (from) state.from = from;
       if (msg) state.msg = msg;
       const id = params.get('card');
-      if (/^[a-f0-9]{24}$/.test(id || '')) state.cardId = id;
+      if (/^[a-z0-9]{6,24}$/.test(id || '')) state.cardId = id;
     } catch {}
   }
 
@@ -1030,20 +1042,25 @@
   function updateTreeProgress() {
     const litCount = state.litOrnaments.size;
     const total = ornaments.length;
-    const bulbsOn = state.starLit
+    const allLit = litCount === total;
+    const bulbsOn = allLit
       ? pixelBulbs.length
       : Math.ceil((litCount / total) * pixelBulbs.length);
 
     pixelBulbs.forEach((b, idx) => b.classList.toggle('on', idx < bulbsOn));
 
-    if (litCount === total || state.starLit) {
+    if (allLit) {
+      state.starLit = true;
       sceneStage.classList.add('lit-full');
       treeStar.classList.add('lit');
-      treeStatus.textContent = '圣诞树已全部点亮 ★';
-      lightAllBtn.textContent = '已点亮 ✦';
+      treeStatus.textContent = '6/6 · 树顶星已亮 ★';
+      lightAllBtn.textContent = '戳星星看彩蛋 ★';
       lightAllBtn.classList.add('done');
     } else {
+      const remaining = total - litCount;
       treeStatus.textContent = `愿望进度 ${litCount}/${total}`;
+      lightAllBtn.textContent = `还差 ${remaining} 颗亮星星 ★`;
+      lightAllBtn.classList.remove('done');
     }
   }
 
@@ -1067,9 +1084,11 @@
     );
 
     if (!wasAll && state.litOrnaments.size === ornaments.length) {
+      const starRect = treeStar.getBoundingClientRect();
       setTimeout(() => {
         synth.playVictory();
-        setWishBanner('整棵像素圣诞树都为你亮起来啦！', true);
+        spawnPixelBurst(starRect.left + starRect.width / 2, starRect.top + starRect.height / 2, 22);
+        setWishBanner('6 颗彩球全亮啦！树顶星星亮起来了，快戳一下星星看彩蛋！', true);
       }, 240);
     }
   }
@@ -1106,37 +1125,32 @@
     showEggToast('star', '树顶像素烟花');
   }
 
-  function lightEntireTree(event, fromStar = false) {
-    const alreadyFull = state.starLit || state.litOrnaments.size === ornaments.length;
-    if (alreadyFull && fromStar) {
-      triggerStarFireworks();
+  function handleStarTap(fromStar = true) {
+    const remaining = ornaments.length - state.litOrnaments.size;
+    if (remaining > 0) {
+      synth.playMiss();
+      treeStar.classList.remove('overheated');
+      void treeStar.offsetWidth;
+      treeStar.classList.add('overheated');
+      setWishBanner(
+        fromStar
+          ? `想偷懒直接点星星？先把下面 ${remaining} 颗彩球一颗颗点完再说！`
+          : `不能偷懒哦！还差 ${remaining} 颗彩球没点亮呢`,
+        true
+      );
       return;
     }
-
-    state.starLit = true;
-    ornaments.forEach((orn, idx) => {
-      state.litOrnaments.add(orn.dataset.id);
-      setTimeout(() => orn.classList.add('lit'), idx * 55);
-    });
-    const rect = treeStar.getBoundingClientRect();
-    spawnPixelBurst(
-      event && event.clientX ? event.clientX : rect.left + rect.width / 2,
-      event && event.clientY ? event.clientY : rect.top + rect.height / 2,
-      24
-    );
-    synth.playVictory();
-    setWishBanner('圣诞星点亮成功，祝你圣诞快乐！', true);
-    updateTreeProgress();
+    triggerStarFireworks();
   }
 
-  treeStar.addEventListener('click', (e) => { e.stopPropagation(); lightEntireTree(e, true); });
+  treeStar.addEventListener('click', (e) => { e.stopPropagation(); handleStarTap(true); });
   treeStar.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      lightEntireTree(null, true);
+      handleStarTap(true);
     }
   });
-  lightAllBtn.addEventListener('click', (e) => { e.stopPropagation(); lightEntireTree(e, false); });
+  lightAllBtn.addEventListener('click', (e) => { e.stopPropagation(); handleStarTap(false); });
 
   // Pet the companion white big-eared puppy (+ 5-pet cool sunglasses Easter egg)
   petPuppyBtn.addEventListener('click', (e) => {
@@ -1296,9 +1310,9 @@
   const shareFeedback = document.getElementById('share-feedback');
 
   const manualUrl = document.getElementById('manual-url');
-  const previewOnly = !/^https?:$/.test(location.protocol) ||
-    ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-  if (previewOnly) customizerForm.querySelector('button').textContent = '保存并预览贺卡';
+  const submitBtn = customizerForm.querySelector('button[type="submit"]');
+  const isFileProtocol = !/^https?:$/.test(location.protocol);
+  if (isFileProtocol) submitBtn.textContent = '保存并预览贺卡';
   let closeTimer;
   function openCustomizer() {
     clearTimeout(closeTimer);
@@ -1327,29 +1341,74 @@
     if (e.target === customizerBackdrop) closeCustomizer();
   });
 
+  async function createShortCard(payload) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+      const res = await fetch('/api/cards', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data && typeof data.id === 'string' && /^[a-z0-9]{6,12}$/.test(data.id)) {
+        return data.id;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   customizerForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (submitBtn.disabled) return;
+
     const to = inputTo.value.trim() || DEFAULTS.to;
     const msg = inputMsg.value.trim() || DEFAULTS.msg;
     const from = inputFrom.value.trim() || DEFAULTS.from;
 
-    const card = Array.from(crypto.getRandomValues(new Uint8Array(12)),
-      n => n.toString(16).padStart(2, '0')).join('');
-    Object.assign(state, { to, from, msg, cardId: card });
-    applyPersonalization();
-    resetGift();
-    const url = new URL(location.href);
-    url.search = new URLSearchParams({ to, from, msg, card }).toString();
-    url.hash = '';
     manualUrl.hidden = true;
     clearTimeout(closeTimer);
-    if (!previewOnly) {
-      try { history.replaceState(null, '', url.href); } catch {}
+
+    const prevBtnText = submitBtn.textContent;
+    let shortId = null;
+    if (!isFileProtocol) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '生成专属短链中…';
+      shareFeedback.textContent = '';
+      shortId = await createShortCard({ to, from, msg });
+      submitBtn.disabled = false;
+      submitBtn.textContent = prevBtnText;
+    }
+
+    const fallbackId = Array.from(crypto.getRandomValues(new Uint8Array(12)),
+      n => n.toString(16).padStart(2, '0')).join('');
+    const cardId = shortId || fallbackId;
+
+    Object.assign(state, { to, from, msg, cardId });
+    applyPersonalization();
+    resetGift();
+
+    let shareHref = '';
+    if (!isFileProtocol) {
+      if (shortId) {
+        shareHref = new URL(`/c/${shortId}`, location.origin).href;
+      } else {
+        const fallbackUrl = new URL('/', location.origin);
+        fallbackUrl.search = new URLSearchParams({ to, from, msg, card: fallbackId }).toString();
+        shareHref = fallbackUrl.href;
+      }
+      try { history.replaceState(null, '', shareHref); } catch {}
       try {
-        await navigator.clipboard.writeText(url.href);
-        shareFeedback.textContent = '已复制专属链接';
+        await navigator.clipboard.writeText(shareHref);
+        shareFeedback.textContent = shortId ? '已生成并复制专属短链' : '已复制专属链接';
       } catch {
-        manualUrl.value = url.href;
+        manualUrl.value = shareHref;
         manualUrl.hidden = false;
         manualUrl.select();
         shareFeedback.textContent = '请长按上方链接，手动复制。';
@@ -1360,7 +1419,7 @@
       closeCustomizer();
       setWishBanner(`已更新给「${state.to}」的圣诞贺卡`, true);
       window.scrollTo(0, 0);
-    }, previewOnly ? 0 : 850);
+    }, isFileProtocol ? 0 : 850);
   });
   customizerForm.addEventListener('input', () => {
     clearTimeout(closeTimer);
