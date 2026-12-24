@@ -259,9 +259,10 @@
     }
 
     playMercy() {
-      this.playTone(330, 'triangle', 0.05, 0.14);
-      setTimeout(() => this.playTone(261.63, 'triangle', 0.05, 0.18), 110);
-      setTimeout(() => this.playTone(392, 'square', 0.03, 0.16), 240);
+      this.playTone(130.81, 'square', 0.06, 0.16);
+      setTimeout(() => this.playTone(98.0, 'square', 0.055, 0.22), 90);
+      setTimeout(() => this.playTone(261.63, 'triangle', 0.055, 0.16), 210);
+      setTimeout(() => this.playTone(392.0, 'square', 0.04, 0.2), 310);
     }
 
     startBgm() {
@@ -311,8 +312,8 @@
 
   const snowPixels = [];
   const bursts = [];
-  const SNOW_COUNT = 46;
-  const SNOWSTORM_COUNT = 150;
+  const SNOW_COUNT = 44;
+  const SNOWSTORM_COUNT = 165;
 
   function resizeCanvas() {
     width = window.innerWidth;
@@ -324,24 +325,26 @@
   }
 
   function createSnowPixel(randomY = true, storm = state.snowstorm) {
-    const sizes = storm ? [3, 4, 5, 6] : [3, 4, 5];
+    const sizes = storm ? [3, 4, 5, 6] : [3, 4];
     const size = sizes[Math.floor(Math.random() * sizes.length)];
     const stormPalette = [
-      'rgba(255, 255, 255, 0.92)',
-      'rgba(255, 255, 255, 0.85)',
-      'rgba(217, 104, 70, 0.55)',
-      'rgba(230, 180, 80, 0.6)',
-      'rgba(54, 112, 88, 0.45)'
+      '#7ca7c7',
+      '#a8c9e0',
+      'rgba(217, 104, 70, 0.72)',
+      'rgba(230, 180, 80, 0.8)',
+      'rgba(54, 112, 88, 0.65)'
     ];
+    const isOutlinedFlake = storm && Math.random() < 0.42;
     return {
       x: Math.random() * width,
-      y: randomY ? Math.random() * height : -8,
+      y: randomY ? Math.random() * height : -10,
       size,
-      vy: storm ? 1.3 + size * 0.34 : 0.4 + size * 0.14,
-      vx: storm ? -1.1 - Math.random() * 1.4 : (Math.random() - 0.5) * 0.28,
+      flake: isOutlinedFlake,
+      vy: storm ? 1.45 + size * 0.36 : 0.38 + size * 0.12,
+      vx: storm ? -1.05 - Math.random() * 1.45 : (Math.random() - 0.5) * 0.24,
       color: storm
         ? stormPalette[Math.floor(Math.random() * stormPalette.length)]
-        : (Math.random() > 0.25 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(217, 104, 70, 0.22)')
+        : (Math.random() > 0.3 ? 'rgba(214, 200, 182, 0.65)' : 'rgba(217, 104, 70, 0.22)')
     };
   }
 
@@ -379,14 +382,24 @@
       const p = snowPixels[i];
       p.x += p.vx;
       p.y += p.vy;
-      if (p.y > height + 8) {
-        p.y = -6;
+      if (p.y > height + 10) {
+        p.y = -8;
         p.x = Math.random() * width;
       }
-      if (p.x > width + 8) p.x = -6;
-      if (p.x < -8) p.x = width + 6;
-      ctx.fillStyle = p.color;
-      ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+      if (p.x > width + 10) p.x = -8;
+      if (p.x < -10) p.x = width + 8;
+      const rx = Math.round(p.x);
+      const ry = Math.round(p.y);
+      if (p.flake) {
+        // Crisp outlined pixel snowflake that stays vivid on both cream & white paper
+        ctx.fillStyle = '#6c95b5';
+        ctx.fillRect(rx - 1, ry - 1, p.size + 2, p.size + 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(rx, ry, p.size, p.size);
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(rx, ry, p.size, p.size);
+      }
     }
 
     for (let i = bursts.length - 1; i >= 0; i--) {
@@ -459,6 +472,7 @@
 
   function setSnowstormMode(active) {
     state.snowstorm = active;
+    document.body.classList.toggle('snowstorm-active', active);
     brandChip.classList.toggle('snowstorm', active);
     brandText.textContent = active ? 'DEC 25 · SNOWSTORM!!' : 'DEC 25 · PIXEL XMAS';
     initSnow();
@@ -921,6 +935,7 @@
     state.chaseLocked = false;
     state.consecutiveMisses = 0;
     chasePuppyBtn.classList.remove('mercy-mode');
+    chaseArena.classList.remove('mercy-active');
     merryBanner.stop();
     pixelBannerCard.classList.remove('joined');
     cardRevealBody.hidden = true;
@@ -941,6 +956,7 @@
 
     state.consecutiveMisses = 0;
     chasePuppyBtn.classList.remove('mercy-mode');
+    chaseArena.classList.remove('mercy-active');
 
     const rect = chasePuppyBtn.getBoundingClientRect();
     const field = chaseArena.getBoundingClientRect();
@@ -966,7 +982,7 @@
     }
   });
 
-  // Mischievous quip if user taps empty space inside the arena (+ 5-miss mercy Easter egg)
+  // Mischievous quip if user taps empty space inside the arena (+ 5-miss giant boss mercy Easter egg)
   chaseArena.addEventListener('click', (e) => {
     if (state.chaseLocked || e.target.closest('#chase-puppy-btn')) return;
     state.consecutiveMisses += 1;
@@ -974,11 +990,17 @@
     if (state.consecutiveMisses === 5) {
       chasePuppyBtn.style.left = '50%';
       chasePuppyBtn.style.top = '52%';
+      chasePuppyBtn.classList.remove('mercy-mode');
+      chaseArena.classList.remove('mercy-active');
+      void chaseArena.offsetWidth;
       chasePuppyBtn.classList.add('mercy-mode');
-      puppySpeechTag.textContent = '站着不动让你点总行了吧';
-      bumpNarrator('已为你自动开启「尊老爱幼防手残保护模式」…');
+      chaseArena.classList.add('mercy-active');
+      puppySpeechTag.textContent = '这么大总点得中了吧！！';
+      bumpNarrator('已为你自动开启「超级巨无霸防手残保护模式」…');
+      const arenaRect = chaseArena.getBoundingClientRect();
+      spawnPixelBurst(arenaRect.left + arenaRect.width / 2, arenaRect.top + arenaRect.height / 2, 36);
       synth.playMercy();
-      showEggToast('mercy', '防手残保护模式');
+      showEggToast('mercy', '巨无霸防手残模式');
       return;
     }
 
